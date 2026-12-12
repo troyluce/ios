@@ -1,5 +1,4 @@
 import KettuKit
-
 /// An agent asks to publish a folder to the Kettu Marketplace, as a new listing or a new version,
 /// or to unlist one: what the desktop's card asks, laid out for the phone's width. Who sees a new
 /// listing, a new version's notes and a first publish's publisher name can be changed on the card;

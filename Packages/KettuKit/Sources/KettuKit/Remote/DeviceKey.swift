@@ -1,7 +1,5 @@
 import Foundation
-
 import Security
-
 /// Where a secret of the device is kept.
 import os
 

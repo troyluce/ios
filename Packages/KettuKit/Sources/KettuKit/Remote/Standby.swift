@@ -1,5 +1,4 @@
 import Foundation
-
 import os
 
 /// A relay connection kept beside the session's: the one a move left, until the host says it is

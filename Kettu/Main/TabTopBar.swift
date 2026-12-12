@@ -1,5 +1,4 @@
 import KettuKit
-
 /// What a tab's top bar search button does: the app's search, the tab's own, or nothing where it
 /// steps aside. A tab with nothing to search puts its own action there, such as New routine.
 import SwiftUI

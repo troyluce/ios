@@ -1,5 +1,4 @@
 import KettuKit
-
 /// A waiting request open on a card (`.nq-body`), as Home's Needs you shows it: a line saying what
 /// the agent wants, what is asked in enough detail to decide, and two answers side by side, the
 /// main one wider. It gives the dock's answers through the same answerer and drafts, so a request

@@ -1,14 +1,12 @@
 import Foundation
-
 import Testing
-
 import os
-
-// The owner's host-level calls as the host's parent reads them (`src/main/host-admin.ts` and
-// `src/shared/settings.ts`), and its results and events as it writes them.
 
 /// Answers each request with the result given for its method, and keeps what was asked.
 @testable import KettuKit
+
+// The owner's host-level calls as the host's parent reads them (`src/main/host-admin.ts` and
+// `src/shared/settings.ts`), and its results and events as it writes them.
 
 // A host's settings pages beyond the settings file: sharing with the owner's Cloudflare account,
 // artifacts' page permissions, usage's logs, the devices agents may always use and the session

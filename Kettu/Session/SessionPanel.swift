@@ -1,7 +1,5 @@
 import KettuKit
-
 import Observation
-
 /// Core session panels kept backward-compatible with `AppRoute.sessionPanel` and existing callers.
 import SwiftUI
 

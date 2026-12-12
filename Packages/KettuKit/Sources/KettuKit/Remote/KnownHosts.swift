@@ -1,7 +1,5 @@
 import CryptoKit
-
 import Foundation
-
 import os
 
 /// A host this device can connect to: its name, the public key the handshake checks, and where it

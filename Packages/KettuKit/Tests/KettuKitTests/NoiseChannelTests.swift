@@ -1,9 +1,6 @@
 import CryptoKit
-
 import Foundation
-
 import Testing
-
 import os
 
 /// Frames and handshakes the hosts' own code wrote, by tools/channel-fixtures/generate.mjs.

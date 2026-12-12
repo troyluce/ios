@@ -1,13 +1,11 @@
 import Foundation
-
 import Testing
-
 import os
+
+@testable import KettuKit
 
 // Sub-sessions as the host writes them (`src/shared/thread.ts`, `src/shared/agent-host.ts`): who
 // sent a message, which entries are sessions the agent started, and New sub-session's request.
-
-@testable import KettuKit
 
 private let session: JSONObject = [
   "id": "child", "agentId": "codex", "projectPath": "/tmp/project", "acpSessionId": "acp-1", "status": "ready",

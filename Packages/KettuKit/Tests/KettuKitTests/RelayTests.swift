@@ -1,7 +1,5 @@
 import Foundation
-
 import Testing
-
 import os
 
 /// The hosts' relay vectors, copied by tools/channel-fixtures/generate.mjs.

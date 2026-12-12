@@ -1,5 +1,4 @@
 import Foundation
-
 import os
 
 /// A session as it is shown: its view and the latest page of its thread.

@@ -1,11 +1,10 @@
 import KettuKit
-
-// What the dock shows above the answers of the two MCP requests: the folder's card for its own
-// settings, and an agent's card that adds or switches a library server.
-
 /// Facts as rows on the white card (`.kv`): a gray label in a column of its own, the value beside
 /// it, a hairline between rows.
 import SwiftUI
+
+// What the dock shows above the answers of the two MCP requests: the folder's card for its own
+// settings, and an agent's card that adds or switches a library server.
 
 /// One of `DockFacts`' rows: its label in a fixed column, its value at the left of the rest.
 

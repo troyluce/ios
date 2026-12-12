@@ -1,7 +1,5 @@
 import CryptoKit
-
 import Foundation
-
 import os
 
 public final class ArtifactCache: Sendable {

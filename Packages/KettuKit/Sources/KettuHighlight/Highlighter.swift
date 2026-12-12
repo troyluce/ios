@@ -1,32 +1,18 @@
 import Foundation
-
 import SwiftTreeSitter
-
 import TreeSitterBash
-
 import TreeSitterCSS
-
 import TreeSitterGo
-
 import TreeSitterHTML
-
 import TreeSitterJSON
-
 import TreeSitterJavaScript
-
 import TreeSitterPython
-
 import TreeSitterRust
-
 import TreeSitterSwift
-
 import TreeSitterTSX
-
 import TreeSitterTypeScript
-
 /// The languages the file preview and diffs color.
 import TreeSitterYAML
-
 import os
 
 /// A run of text and the capture that named it, such as `keyword` or `string.special`.

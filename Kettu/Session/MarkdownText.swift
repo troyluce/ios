@@ -1,9 +1,6 @@
 import CoreText
-
 import KettuHighlight
-
 import KettuKit
-
 /// The agent's Markdown in the system font, drawn natively from Foundation's parse: block
 /// structure from each run's presentation intent, inline styles from the attributed runs, and
 /// every single line break kept, as the desktop keeps it in agent and user text. Inline

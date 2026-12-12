@@ -1,5 +1,4 @@
 import KettuKit
-
 /// The iPhone's tabs and the iPad sidebar's sections. You is pushed from the account's picture,
 /// with the computers under it; Bots are reached from Home's row.
 import SwiftUI

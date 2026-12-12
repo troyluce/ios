@@ -1,5 +1,4 @@
 import KettuKit
-
 /// The panel's Board: what the session has going on now in one card, its sub-agents and the
 /// commands its agent left running, then what ended, and the artifacts it wrote. A sub-agent that
 /// waits says what it asks, with Review; a running command has Stop.

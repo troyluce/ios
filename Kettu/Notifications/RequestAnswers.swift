@@ -203,7 +203,9 @@ extension NotificationsModel {
     await removeDelivered(host: notice.host, sessionId: sessionId, kind: .permission)
     WidgetCenter.shared.reloadTimelines(ofKind: "sessions")
     WidgetCenter.shared.reloadTimelines(ofKind: "overview")
-    ControlCenter.shared.reloadControls(ofKind: "sh.kettu.ios.control.requests")
+    if #available(iOS 18.0, *) {
+      ControlCenter.shared.reloadControls(ofKind: "sh.kettu.ios.control.requests")
+    }
 
     let elapsed = ContinuousClock.now - feedbackShownAt
     if elapsed < Self.feedbackHold {

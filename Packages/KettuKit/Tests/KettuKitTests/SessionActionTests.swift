@@ -1,13 +1,11 @@
 import Foundation
-
 import Testing
-
 import os
+
+@testable import KettuKit
 
 // A session page's actions as the host's contract shapes them (`src/shared/agent-host.ts`,
 // `src/shared/terminal-host.ts`, `src/shared/device-host.ts`).
-
-@testable import KettuKit
 
 private final class RecordingChannel: HostChannel {
   private let results: [String: JSONValue]

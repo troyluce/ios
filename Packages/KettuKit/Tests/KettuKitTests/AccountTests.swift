@@ -1,9 +1,6 @@
 import CryptoKit
-
 import Foundation
-
 import Testing
-
 import os
 
 /// The account service's OAuth endpoints and `me` in the same process, as the cloud's account

@@ -1,5 +1,4 @@
 import KettuKit
-
 /// What a task's page can open: a step's session, a handed-in document, the picker for a step.
 import SwiftUI
 

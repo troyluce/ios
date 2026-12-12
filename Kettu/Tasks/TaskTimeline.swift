@@ -1,5 +1,4 @@
 import KettuKit
-
 /// The task as it went while it runs: where it came from, a card per round of a step and the
 /// notes added, in the order they came, and a line while the next step's agent is picked. Once it
 /// ended, what it delivered and how each step went.

@@ -1,15 +1,12 @@
 import CoreMedia
-
 import Foundation
-
 import Testing
-
 import os
+
+@testable import KettuKit
 
 // The device host's events and requests as the channel carries them, and its streams' records and
 // access units as VideoToolbox's encoders write them: 64x48 frames, the key one led by an SEI.
-
-@testable import KettuKit
 
 /// The host serves a device only to the session holding it, so every call after open names it.
 private let avcC = Data(base64Encoded: "AWQAC//hAAwnZAALrFaDDeBBhlABAAQo7jyw/fj4AA==")!

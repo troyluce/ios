@@ -1,6 +1,7 @@
+> 本 fork 增加 iOS 17 未签名构建，详见[打包与签名说明](docs/ios17.md)。下方官方发行版的系统要求指上游构建。
+
 <div align="center">
 
-<!-- iOS 17 适配分支：未签名 IPA 构建与兼容性说明见 docs/ios17.md。 -->
 <h1>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/lockup-horizontal-dark.svg">

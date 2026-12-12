@@ -1,5 +1,4 @@
 import KettuKit
-
 /// What narrows the figures besides the range: the computer, with each one's tokens today; the
 /// agent, with each one's amount in the range; where the figures come from; and what they count.
 import SwiftUI

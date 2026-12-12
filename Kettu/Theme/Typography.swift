@@ -1,12 +1,9 @@
 import CoreText
-
 import SwiftUI
-
 /// The kit's type: the system font everywhere, SF Mono for code, paths and commands, and Source
 /// Serif 4 only for New session's greeting, the first run and an artifact's documents. Chinese
 /// falls back to the system font in every role. Every size follows Dynamic Type.
 import UIKit
-
 import os
 
 enum Typography {

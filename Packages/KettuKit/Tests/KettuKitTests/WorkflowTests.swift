@@ -1,13 +1,11 @@
 import Foundation
-
 import Testing
-
 import os
+
+@testable import KettuKit
 
 // Workflow tasks and the workflow library as the agent host sends them (`src/shared/workflow.ts`)
 // and validates their requests (`src/agent-host/validate.ts`).
-
-@testable import KettuKit
 
 private final class RecordingChannel: HostChannel {
   private let results: [String: JSONValue]

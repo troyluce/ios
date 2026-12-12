@@ -72,12 +72,13 @@ final class LiveActivities {
   func start(changed: @escaping () -> Void, onActivityUpdate: @escaping () -> Void = {}) {
     self.changed = changed
     self.onActivityUpdate = onActivityUpdate
-    if let token = Waiting.pushToStartToken {
+    if #available(iOS 17.2, *), let token = Waiting.pushToStartToken {
       startToken = PushTarget.hex(token)
     }
     for activity in Waiting.activities { follow(activity) }
     cleanupInvalidNow()
     Task { [weak self] in
+      guard #available(iOS 17.2, *) else { return }
       for await token in Waiting.pushToStartTokenUpdates {
         guard let self else { return }
         let hex = PushTarget.hex(token)

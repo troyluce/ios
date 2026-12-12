@@ -1,5 +1,4 @@
 import KettuKit
-
 /// The clients that have the session in front right now, opened from the eye under the title:
 /// this phone first, then the computer's own window or other paired devices with what each runs.
 /// Nothing while the computer is away.

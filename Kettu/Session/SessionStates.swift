@@ -1,11 +1,10 @@
 import KettuKit
+/// The worktree's state at the end of the thread, while it is not ready.
+import SwiftUI
 
 // What keeps a session from going on, said in its thread and in place of its composer: its
 // worktree being made or prepared, its preparation failed, its folder gone, its worktree and branch
 // removed, or its agent signed out on the computer.
-
-/// The worktree's state at the end of the thread, while it is not ready.
-import SwiftUI
 
 /// Under the first message while it waits for the worktree.
 

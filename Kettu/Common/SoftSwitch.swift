@@ -83,9 +83,21 @@ struct SoftSwitch: View {
 /// `SoftSwitch` for every `Toggle`: the label, then the switch at the end of the row. With
 /// `labelsHidden()` it is the switch alone, its label left for VoiceOver.
 struct SoftToggleStyle: ToggleStyle {
+  @ViewBuilder func makeBody(configuration: Configuration) -> some View {
+    if #available(iOS 18.0, *) {
+      SoftToggleBody(configuration: configuration)
+    } else {
+      Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.switch)
+    }
+  }
+}
+
+@available(iOS 18.0, *)
+private struct SoftToggleBody: View {
+  let configuration: ToggleStyleConfiguration
   @Environment(\.labelsVisibility) private var labelsVisibility
 
-  func makeBody(configuration: Configuration) -> some View {
+  var body: some View {
     if labelsVisibility == .hidden {
       control(configuration)
     } else {
@@ -98,7 +110,7 @@ struct SoftToggleStyle: ToggleStyle {
     }
   }
 
-  private func control(_ configuration: Configuration) -> some View {
+  private func control(_ configuration: ToggleStyleConfiguration) -> some View {
     SoftSwitch(on: configuration.$isOn)
       .accessibilityRepresentation {
         Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.switch)

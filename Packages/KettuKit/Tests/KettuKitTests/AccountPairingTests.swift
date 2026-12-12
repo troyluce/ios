@@ -1,7 +1,5 @@
 import Foundation
-
 import Testing
-
 import os
 
 /// The discovery handshake, the device's commit and the codes as the hosts' own

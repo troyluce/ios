@@ -1,5 +1,4 @@
 import KettuKit
-
 /// New sub-session, pushed like New session: the session it goes under and the ones already under
 /// it, then the composer. It runs on the parent's computer, in its project and on its branch, which
 /// the tray names and which do not change; any of that computer's agents can take it. It is created

@@ -1,5 +1,4 @@
 import KettuKit
-
 /// What a task's panel button opens: its worktree's files and changes, and the documents its steps
 /// handed in.
 import SwiftUI

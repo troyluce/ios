@@ -1,5 +1,4 @@
 import KettuKit
-
 /// Usage of the computers the tabs' filter shows, added up from what each one returns: today's
 /// tokens and the fullest week, the plan limits, then the range and the filters over the figures,
 /// the trend, the breakdown, the hours of the day and every day of the year.

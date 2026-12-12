@@ -1,5 +1,4 @@
 import KettuKit
-
 /// 指向指定 Home Host 上某个 Bot 的导航标识符（统一推入方案 C 的 `BotPage`）。
 import SwiftUI
 

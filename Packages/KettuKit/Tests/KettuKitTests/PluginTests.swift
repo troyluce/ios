@@ -1,13 +1,11 @@
 import Foundation
-
 import Testing
-
 import os
+
+@testable import KettuKit
 
 // Kettu's plugins as the agent host shapes them (`src/shared/plugins.ts`, `plugin-refs.ts`,
 // `thread.ts`) and the requests it validates, with a host before plugins answering as it does.
-
-@testable import KettuKit
 
 private final class PluginChannel: HostChannel {
   private let results: [String: JSONValue]

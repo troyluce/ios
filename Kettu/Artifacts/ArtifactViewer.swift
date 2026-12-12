@@ -1,9 +1,6 @@
 import KettuKit
-
 import Observation
-
 import SwiftUI
-
 /// An artifact as the viewer shows it: the version on screen, the latest unless one was picked,
 /// read and laid out; its record from the lists; and the sessions using it now.
 import WebKit

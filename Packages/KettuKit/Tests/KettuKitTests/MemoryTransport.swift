@@ -1,5 +1,4 @@
 import Foundation
-
 import os
 
 /// Both ends of an in-process connection, as the in-process host and the channel use it.

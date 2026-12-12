@@ -427,7 +427,9 @@ final class NotificationsModel {
     }
     if lastControlNeedsCount != needsCount {
       lastControlNeedsCount = needsCount
-      ControlCenter.shared.reloadControls(ofKind: "sh.kettu.ios.control.requests")
+      if #available(iOS 18.0, *) {
+        ControlCenter.shared.reloadControls(ofKind: "sh.kettu.ios.control.requests")
+      }
     }
   }
 

@@ -1,5 +1,4 @@
 import KettuKit
-
 /// Where New session opens: anywhere, or in one host's project.
 import SwiftUI
 

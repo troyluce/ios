@@ -1,13 +1,11 @@
 import Foundation
-
 import Testing
-
 import os
+
+@testable import KettuKit
 
 // The thread's requests besides permissions, as the host writes them (`src/shared/thread.ts`), and
 // the answers as its contract takes them (`src/shared/agent-host.ts`).
-
-@testable import KettuKit
 
 private let lin: JSONValue = ["id": "9ed0", "name": "Lin's iPhone"]
 @Suite struct ReadsThreadRequests {

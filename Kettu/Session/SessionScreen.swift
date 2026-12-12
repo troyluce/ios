@@ -1,7 +1,5 @@
 import KettuKit
-
 import SwiftUI
-
 /// One session: the title, its plan and the panel in the bar, the conversation, and the composer
 /// at the keyboard.
 /// Scroll state nothing observes, read and written only in the gesture and end-of-thread callbacks,

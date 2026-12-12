@@ -1,14 +1,12 @@
 import ImageIO
-
 import KettuKit
+/// A document's Markdown on a sheet of paper that scrolls under the bar: its line of kind, version,
+/// author and time first, then the text in the serif face.
+import SwiftUI
 
 // The document type drawn natively, as the desktop's viewer draws it with its chat's Markdown: the
 // same renderer as the agent's replies, in a reading column, with the document's tables and its
 // pictures, which are files of the version. Read-only, as the phone shows artifacts.
-
-/// A document's Markdown on a sheet of paper that scrolls under the bar: its line of kind, version,
-/// author and time first, then the text in the serif face.
-import SwiftUI
 
 /// The white sheet a document is printed on.
 

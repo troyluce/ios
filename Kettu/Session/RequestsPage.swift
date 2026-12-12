@@ -1,5 +1,4 @@
 import KettuKit
-
 /// The panel's Requests: every request the session made to its model, by turn, read from the
 /// agent's own record. The totals and the system prompt come first; a row opens what it sent and
 /// received, its tokens and its raw records. Earlier turns load as the list is scrolled up.

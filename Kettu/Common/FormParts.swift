@@ -1,14 +1,13 @@
 import KettuKit
+/// How tight a form's rows are: `.regular` is the kit's `.frow`, `.compact` the computer pages'
+/// `.group.c`, which hold many rows.
+import SwiftUI
 
 // What the pages under Settings share (`.screen.desk`, `.group`, `.group-h`, `.group-f`, `.frow`):
 // a `Form` drawn as the kit's groups on the gray ground, white cards of radius 18 with the hairline
 // ring, small gray section labels and footnotes, rows led by a line icon in the icon gray, the value
 // at the row's end. The form keeps a `List` underneath, so swipe actions, links, pickers, fields and
 // toggles behave as in any list.
-
-/// How tight a form's rows are: `.regular` is the kit's `.frow`, `.compact` the computer pages'
-/// `.group.c`, which hold many rows.
-import SwiftUI
 
 /// A section's footnote. A form's sections hand their footers over among their rows, so each footer
 /// carries this mark to be told apart and drawn under its card.

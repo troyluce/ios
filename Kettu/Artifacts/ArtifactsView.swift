@@ -1,5 +1,4 @@
 import KettuKit
-
 /// The artifacts of the computers the tabs' filter shows, as the desktop's page has them: tabs for
 /// the kinds, a filter by agent and project, the order and the layout, then the cards, with
 /// Recently deleted at the end; from a session's panel, only its project's, newest first. An

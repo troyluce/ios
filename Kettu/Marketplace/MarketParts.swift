@@ -1,11 +1,10 @@
 import KettuKit
+/// The tile's sizes: folded 20, sheet head 28, suggestion 32, row 40, discover 44, page 56, listing 64, hero 72.
+import SwiftUI
 
 // What the Marketplace's pages are drawn with: an item's tile, its row with the facts line and two
 // lines of description, the installed mark at a row's end, a group's count and its folded rest,
 // and the sheets' parts.
-
-/// The tile's sizes: folded 20, sheet head 28, suggestion 32, row 40, discover 44, page 56, listing 64, hero 72.
-import SwiftUI
 
 /// A product's hue on its tile (`.tile.p-*`): a 14% tint of the ground with the glyph in the same
 /// hue, so a tile never needs a letter.

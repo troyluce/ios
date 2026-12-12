@@ -1,5 +1,4 @@
 import KettuKit
-
 /// One account's plan limits: its windows as large rings around the agent's mark beside each
 /// one's share, then a row per window with its bar and when it resets, the rate-limit resets it
 /// holds, what happens at 100%, the computers it is used on, and its own usage.

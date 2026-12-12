@@ -1,5 +1,4 @@
 import KettuKit
-
 /// Questions asked beside the session and answered without entering its conversation: by the
 /// agent's own side question or fork, or, where it has neither, by another agent the user picks.
 import SwiftUI

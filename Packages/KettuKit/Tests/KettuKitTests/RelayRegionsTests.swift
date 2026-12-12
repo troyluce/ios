@@ -1,11 +1,7 @@
 import CryptoKit
-
 import Foundation
-
 import Security
-
 import Testing
-
 import os
 
 /// The region list, channel, report and relay token vectors of the hosts' `relay-vectors.json`.

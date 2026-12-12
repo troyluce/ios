@@ -8,10 +8,14 @@ uploads `Kettu-iOS17-unsigned`. Download the artifact ZIP and extract the IPA.
 Sign it with your own Apple account or signing certificate before installing.
 
 On iOS 17, the app uses the older five-item tab bar, grouped system forms,
-UIKit scroll observation, and plain inline mention/link text without the
+UIKit scroll observation, system switches, and plain inline mention/link text without the
 iOS 18 text renderer's chip backgrounds. Control Center controls remain
 available only on iOS 18 and later. Existing newer-system glass adaptations
 remain in place.
+
+Remote push-to-start for Live Activities requires iOS 17.2; locally started
+activities remain available on iOS 17.0. Sign-in uses the earlier custom-scheme
+authentication method on iOS 17.0–17.3.
 
 Synchronization uses Apple's allocated unfair locks, available since iOS 16.
 The `iOS 17 core tests` workflow runs the package tests on macOS.

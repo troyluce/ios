@@ -1,7 +1,5 @@
 import CryptoKit
-
 import Foundation
-
 import os
 
 /// The latest entries of a session's thread as this device saved them while the host was

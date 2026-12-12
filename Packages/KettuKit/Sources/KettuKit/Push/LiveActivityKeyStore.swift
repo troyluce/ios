@@ -1,5 +1,4 @@
 import Foundation
-
 import os
 
 public final class LiveActivityKeyStore: Sendable {

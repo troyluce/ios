@@ -1,11 +1,10 @@
 import KettuKit
+/// The group in the MCP servers tab: one row per agent and app on the computer.
+import SwiftUI
 
 // Terminal and apps: each agent's CLI and each app on the computer, using Kettu's MCP servers or
 // its own. Turning one on or off, settling entries changed outside Kettu and restoring a backup
 // are requests the computer carries out; these sheets show its plan and what came of it.
-
-/// The group in the MCP servers tab: one row per agent and app on the computer.
-import SwiftUI
 
 /// One agent's or app's row (`.srv`, three lines): what it uses, its file and its last backup,
 /// with its switch and •••.

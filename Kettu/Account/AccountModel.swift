@@ -1,11 +1,7 @@
 import AuthenticationServices
-
 import KettuKit
-
 import Observation
-
 import SwiftUI
-
 import os
 
 /// The Kettu account as the screens show it. `status` is all a screen draws from: signed out
@@ -134,9 +130,14 @@ final class AccountModel {
     let core = core
     let web: KettuAccount.WebSignIn = { @MainActor url in
       do {
-        return try await session.authenticate(
-          using: url, callback: .customScheme(AccountService.callbackScheme), preferredBrowserSession: .shared,
-          additionalHeaderFields: [:])
+        if #available(iOS 17.4, *) {
+          return try await session.authenticate(
+            using: url, callback: .customScheme(AccountService.callbackScheme), preferredBrowserSession: .shared,
+            additionalHeaderFields: [:])
+        } else {
+          return try await session.authenticate(
+            using: url, callbackURLScheme: AccountService.callbackScheme, preferredBrowserSession: .shared)
+        }
       } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
         throw SignInCancelled()
       }

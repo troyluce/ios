@@ -1,5 +1,4 @@
 import KettuKit
-
 /// The document a round of a task handed in, read and reviewed over the task's page: the words
 /// commented on marked with their comment's number and its card under them, the version compared
 /// with the one before, and while it waits for the person's review, Send back and Approve on a

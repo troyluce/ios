@@ -1,12 +1,11 @@
 import KettuKit
+/// A check's state with its dot (`.st`): green when connected, amber for a sign-in, red with the
+/// reason when it failed, a hollow dot when idle, a spinner while it checks.
+import SwiftUI
 
 // What the MCP servers tab and a server's page are drawn with: a library row (`.srv`), its state
 // with a dot (`.st`), the small tags (`.htag`), the gray line at a group's end (`.gline`) and a
 // file's path.
-
-/// A check's state with its dot (`.st`): green when connected, amber for a sign-in, red with the
-/// reason when it failed, a hollow dot when idle, a spinner while it checks.
-import SwiftUI
 
 /// A small tag on its tint (`.htag`): amber for what needs the user, blue, red, green or gray.
 

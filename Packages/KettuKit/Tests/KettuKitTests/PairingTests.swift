@@ -1,7 +1,5 @@
 import Foundation
-
 import Testing
-
 import os
 
 /// Pairing codes the hosts' own `encodePairing` wrote, and texts their `decodePairing` refuses, by

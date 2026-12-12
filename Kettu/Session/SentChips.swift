@@ -1,5 +1,4 @@
 import KettuKit
-
 /// A run of a sent message drawn on a raised white chip, as the composer draws it: a mention, an
 /// address or a pull request or issue.
 import SwiftUI

@@ -1,14 +1,12 @@
 import Foundation
-
 import Testing
-
 import os
-
-// Settings › Memory's calls as the agent host reads them (`src/shared/agent-host.ts`) and their
-// results as `src/shared/memory.ts` shapes them.
 
 /// Answers each request with the result given for its method, and keeps what was asked.
 @testable import KettuKit
+
+// Settings › Memory's calls as the agent host reads them (`src/shared/agent-host.ts`) and their
+// results as `src/shared/memory.ts` shapes them.
 
 private final class RecordingChannel: HostChannel {
   private let results: [String: JSONValue]

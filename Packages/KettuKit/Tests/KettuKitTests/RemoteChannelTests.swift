@@ -1,7 +1,5 @@
 import Foundation
-
 import Testing
-
 import os
 
 /// A host in the same process: the Noise IK responder, or the IKpsk1 one for its open pairing

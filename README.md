@@ -1,6 +1,7 @@
+> This fork adds an unsigned iOS 17 build. See [build and signing notes](docs/ios17.md). The official release requirements below refer to upstream builds.
+
 <div align="center">
 
-<!-- iOS 17 fork: see docs/ios17.md for unsigned IPA builds and compatibility notes. -->
 <h1>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/lockup-horizontal-dark.svg">

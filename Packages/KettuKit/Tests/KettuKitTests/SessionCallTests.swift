@@ -1,15 +1,13 @@
 import Foundation
-
 import Testing
-
 import os
+
+/// Answers each method with a fixed result, or throws its error, and records what was asked.
+@testable import KettuKit
 
 // The session calls and view fields the 2026-11 screens use, as the agent host validates the
 // requests (`src/agent-host/validate.ts`) and `src/shared/agent-host.ts`, `src/shared/thread.ts`,
 // `src/shared/output-speed.ts` and `src/shared/model-requests.ts` shape what it sends.
-
-/// Answers each method with a fixed result, or throws its error, and records what was asked.
-@testable import KettuKit
 
 final class CallRecorder: HostChannel {
   private let results: [String: JSONValue]

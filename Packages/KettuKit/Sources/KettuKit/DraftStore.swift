@@ -1,7 +1,5 @@
 import CryptoKit
-
 import Foundation
-
 import os
 
 /// Each session's draft on this device, and New session's, kept on disk until it is sent or

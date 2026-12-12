@@ -1,5 +1,4 @@
 import Foundation
-
 import os
 
 /// The saved file's new SHA-256 version and byte length returned by `files.write`.
