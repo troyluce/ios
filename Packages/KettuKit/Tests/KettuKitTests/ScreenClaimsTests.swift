@@ -1,8 +1,12 @@
 import Foundation
-import os
+
 import Testing
 
+import os
+
 @testable import KettuKit
+
+/// A mock channel for `SessionScreens` tests with programmable errors and optional open gate.
 
 @Suite struct ScreenClaimsTests {
   let start = Date(timeIntervalSince1970: 1_000)
@@ -156,8 +160,6 @@ import Testing
     #expect(claims.isWatched("s-4"))
   }
 }
-
-/// A mock channel for `SessionScreens` tests with programmable errors and optional open gate.
 private final class ScreenTestChannel: HostChannel, Sendable {
   struct State {
     var requests: [(method: String, params: JSONValue)] = []
@@ -224,7 +226,6 @@ private final class ScreenTestChannel: HostChannel, Sendable {
 
   func messages() -> AsyncStream<ChannelMessage> { AsyncStream { $0.finish() } }
 }
-
 @MainActor
 @Suite struct SessionScreensTests {
   @Test func evictionBeyondKeptCountClearsWatchedAndReopensOnReturn() async throws {

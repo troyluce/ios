@@ -1,11 +1,28 @@
 import KettuKit
-import SwiftUI
 
 // What the dock shows above the answers of the two MCP requests: the folder's card for its own
 // settings, and an agent's card that adds or switches a library server.
 
 /// Facts as rows on the white card (`.kv`): a gray label in a column of its own, the value beside
 /// it, a hairline between rows.
+import SwiftUI
+
+/// One of `DockFacts`' rows: its label in a fixed column, its value at the left of the rest.
+
+/// A value in the code face, 12.5 points, on one line cut in the middle.
+
+/// The folder's own settings in the dock: where they come from and that they run as the user once
+/// used, then what the project runs or changes by kind. A card that asks for MCP servers alone,
+/// from hosts before every harness's card, lists only those.
+
+/// An agent's card that adds a server, or turns servers on or off, in the dock: the server's
+/// name, what it runs and how it signs in, its variables by name and the agents it goes to; or
+/// each switch from its old to its new state.
+
+/// What a switch is for, in the app's words: the whole server, an agent, a project or a tool.
+
+/// What the dock shows above its answers, scrolling past 300 points so the answers stay at the
+/// thumb with the keyboard down.
 struct DockFacts<Content: View>: View {
   @ViewBuilder var content: Content
 
@@ -25,8 +42,6 @@ struct DockFacts<Content: View>: View {
     .kitCard(padding: nil, radius: 14)
   }
 }
-
-/// One of `DockFacts`' rows: its label in a fixed column, its value at the left of the rest.
 struct DockFact<Value: View>: View {
   let label: Text
   /// The label column's width: 72 points, 86 where labels are longer.
@@ -52,8 +67,6 @@ struct DockFact<Value: View>: View {
     .accessibilityElement(children: .combine)
   }
 }
-
-/// A value in the code face, 12.5 points, on one line cut in the middle.
 private func mono(_ text: String, size: CGFloat = 12.5) -> some View {
   Text(verbatim: text)
     .font(Typography.mono(size, relativeTo: .footnote))
@@ -61,10 +74,6 @@ private func mono(_ text: String, size: CGFloat = 12.5) -> some View {
     .lineLimit(1)
     .truncationMode(.middle)
 }
-
-/// The folder's own settings in the dock: where they come from and that they run as the user once
-/// used, then what the project runs or changes by kind. A card that asks for MCP servers alone,
-/// from hosts before every harness's card, lists only those.
 struct ProjectSettingsDock: View {
   let entry: ProjectMcpEntry
   let agentName: String
@@ -153,7 +162,6 @@ struct ProjectSettingsDock: View {
     return out
   }
 }
-
 extension ProjectMcpEntry.Item.Kind {
   /// The kind's mark on a card's line.
   var icon: ImageResource {
@@ -177,10 +185,6 @@ extension ProjectMcpEntry.Item.Kind {
     }
   }
 }
-
-/// An agent's card that adds a server, or turns servers on or off, in the dock: the server's
-/// name, what it runs and how it signs in, its variables by name and the agents it goes to; or
-/// each switch from its old to its new state.
 struct McpChangeDock: View {
   let entry: McpChangeEntry
   let host: HostModel
@@ -272,8 +276,6 @@ struct McpChangeDock: View {
     }
   }
 }
-
-/// What a switch is for, in the app's words: the whole server, an agent, a project or a tool.
 struct McpTargetWords: View {
   let target: McpChangeEntry.Target
   let host: HostModel
@@ -289,9 +291,6 @@ struct McpTargetWords: View {
     }
   }
 }
-
-/// What the dock shows above its answers, scrolling past 300 points so the answers stay at the
-/// thumb with the keyboard down.
 struct DockScroll<Content: View>: View {
   @ViewBuilder var content: Content
   @State private var height: CGFloat = 0

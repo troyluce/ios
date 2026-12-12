@@ -1,11 +1,70 @@
 import KettuKit
-import SwiftUI
 
 // What the Marketplace's pages are drawn with: an item's tile, its row with the facts line and two
 // lines of description, the installed mark at a row's end, a group's count and its folded rest,
 // and the sheets' parts.
 
 /// The tile's sizes: folded 20, sheet head 28, suggestion 32, row 40, discover 44, page 56, listing 64, hero 72.
+import SwiftUI
+
+/// A product's hue on its tile (`.tile.p-*`): a 14% tint of the ground with the glyph in the same
+/// hue, so a tile never needs a letter.
+
+/// What a tile shows: a service's mark, a plugin's own logo, a remote icon with graceful fallback,
+/// a remote server's site icon, an icon in a product's hue, an initial monogram, an icon on the
+/// sunk gray, an agent's mark for its own plugin, or Kettu's icon for what Kettu builds in.
+
+/// An item's tile (`.tile`), never a letter; 32 points unless a size is given.
+
+/// 异步渲染远程云端图标，优先命中内存缓存，未完成或失败时优雅回退至首字母或柔和品类图标。
+
+/// Kettu's own icon before its publisher's name (`.kmark`), for what Kettu itself publishes.
+
+/// The small tag of a kind (`.tag`): MCP, Skill, Plugin, Workflow or MCP bundle, with its icon.
+
+/// The seal of an official item (`CheckmarkBadge`), in the control blue.
+
+/// What ends a row once it is installed (`.tile.inst`): the size of the button it replaces, a
+/// green check on the success tint with a thin green edge.
+
+/// A row's facts line (`.mrow-facts`): its kind's tag, then short facts between faint dots.
+
+/// A listing's row (`.mrow`): the 40-point tile, the name, the facts line, two lines of
+/// description and what ends it, centred.
+
+/// A group's title with how many it holds (`.group-h .n`): "Featured  6 items".
+
+/// The rows past the first few, folded (`.mfold`): three of their tiles and "Figma, Vercel and 18
+/// more", naming fewer when the names don't fit on the line.
+
+/// A box to tick (`.cbx`): the control blue with a white check, or an empty ring.
+
+/// A gray note on the page itself, where a section has nothing to show.
+
+/// A round check, in the tint when on, as the sheets' agents.
+
+/// Subtle gray pill button with blue text for Discover rows (`Install`, `Update`).
+
+/// Quiet `✓ Installed` status text at the trailing end of a Discover row.
+
+/// Full-width solid Kettu-blue capsule CTA used on item pages and install sheets.
+
+/// Full-width secondary capsule button for secondary actions (`Done`, `Cancel install`, `✓ Installed`).
+
+/// Discover single-column row: 44pt tile, name with at most one trust signal, two-line summary,
+/// `publisher · kind` meta line (kind omitted inside type filters), and one trailing button.
+
+/// Discover group section header: bold title, quiet count, optional subtitle and trailing `See all >` link.
+
+/// The toast at the bottom: a Liquid Glass confirmation bar with an optional `Change` action.
+
+/// A sheet's head: what the sheet does, its close button, and a note under them.
+
+/// A sheet's rows on one card, a hairline between them.
+
+/// A page's bar at the foot (`.glassbar`): Liquid Glass, radius 28, its actions inside.
+
+/// The bar's round ••• (`.gb-more`), for a menu of what else can be done.
 enum MarketTileSize {
   case tiny, small, row, list, discover, large, xlarge, hero
 
@@ -45,9 +104,6 @@ enum MarketTileSize {
     }
   }
 }
-
-/// A product's hue on its tile (`.tile.p-*`): a 14% tint of the ground with the glyph in the same
-/// hue, so a tile never needs a letter.
 enum MarketHue: Int, CaseIterable {
   case blue, violet, teal, amber, pink, slate, fox
 
@@ -79,10 +135,6 @@ enum MarketHue: Int, CaseIterable {
     return channel(16) | channel(8) | channel(0)
   }
 }
-
-/// What a tile shows: a service's mark, a plugin's own logo, a remote icon with graceful fallback,
-/// a remote server's site icon, an icon in a product's hue, an initial monogram, an icon on the
-/// sunk gray, an agent's mark for its own plugin, or Kettu's icon for what Kettu builds in.
 enum MarketTileArt {
   case mark(BrandMark)
   case logo(UIImage)
@@ -173,8 +225,6 @@ enum MarketTileArt {
     skills[name].map { .tinted($0.0, $0.1) } ?? .tinted(.sparkles, MarketHue.of(name))
   }
 }
-
-/// An item's tile (`.tile`), never a letter; 32 points unless a size is given.
 struct MarketTile: View {
   let art: MarketTileArt
   var size = MarketTileSize.row
@@ -247,8 +297,6 @@ struct MarketTile: View {
     .accessibilityHidden(true)
   }
 }
-
-/// 异步渲染远程云端图标，优先命中内存缓存，未完成或失败时优雅回退至首字母或柔和品类图标。
 private struct RemoteMarketTileImage: View {
   let url: String
   let fallbackIcon: ImageResource
@@ -290,8 +338,6 @@ private struct RemoteMarketTileImage: View {
     }
   }
 }
-
-/// Kettu's own icon before its publisher's name (`.kmark`), for what Kettu itself publishes.
 struct KettuPublisherMark: View {
   @ScaledMetric(relativeTo: .footnote) private var side: CGFloat = 15
 
@@ -302,8 +348,6 @@ struct KettuPublisherMark: View {
       .accessibilityLabel(Text("Kettu official"))
   }
 }
-
-/// The small tag of a kind (`.tag`): MCP, Skill, Plugin, Workflow or MCP bundle, with its icon.
 struct MarketKind: View {
   let text: String
   var icon: ImageResource?
@@ -334,8 +378,6 @@ struct MarketKind: View {
     kind == "mcp-server" ? MarketKind(text: String(localized: "MCP server"), icon: .mcp) : of(kind: kind)
   }
 }
-
-/// The seal of an official item (`CheckmarkBadge`), in the control blue.
 struct MarketVerified: View {
   var size: CGFloat = 15
 
@@ -344,9 +386,6 @@ struct MarketVerified: View {
       .accessibilityLabel(Text("Official"))
   }
 }
-
-/// What ends a row once it is installed (`.tile.inst`): the size of the button it replaces, a
-/// green check on the success tint with a thin green edge.
 struct MarketDone: View {
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
@@ -359,15 +398,12 @@ struct MarketDone: View {
       .accessibilityLabel(Text("Installed"))
   }
 }
-
 extension View {
   /// A row's action at its end (`.btn.sm`): a small white button.
   func marketAction() -> some View {
     buttonStyle(.secondary(.small))
   }
 }
-
-/// A row's facts line (`.mrow-facts`): its kind's tag, then short facts between faint dots.
 struct MarketFacts: View {
   var kind: MarketKind?
   /// Kettu's own icon before the first fact, for what Kettu publishes.
@@ -398,9 +434,6 @@ struct MarketFacts: View {
     }
   }
 }
-
-/// A listing's row (`.mrow`): the 40-point tile, the name, the facts line, two lines of
-/// description and what ends it, centred.
 struct MarketRow<Facts: View, Trailing: View>: View {
   let tile: MarketTile
   let title: String
@@ -452,7 +485,6 @@ struct MarketRow<Facts: View, Trailing: View>: View {
     .contentShape(Rectangle())
   }
 }
-
 extension View {
   /// A row's padding in its card: 13.5 by 14, or 10 by 14 for a tight one. The extra 1.5 stands in
   /// for the frame's line height.
@@ -460,8 +492,6 @@ extension View {
     formRowInsets(EdgeInsets(top: tight ? 10 : 13.5, leading: 14, bottom: tight ? 10 : 13.5, trailing: 14))
   }
 }
-
-/// A group's title with how many it holds (`.group-h .n`): "Featured  6 items".
 struct MarketCountHeader: View {
   let title: Text
   var count: Int?
@@ -486,9 +516,6 @@ struct MarketCountHeader: View {
     .accessibilityElement(children: .combine)
   }
 }
-
-/// The rows past the first few, folded (`.mfold`): three of their tiles and "Figma, Vercel and 18
-/// more", naming fewer when the names don't fit on the line.
 struct MarketFold: View {
   let tiles: [MarketTileArt]
   /// What it says, longest first.
@@ -547,8 +574,6 @@ struct MarketFold: View {
     }
   }
 }
-
-/// A box to tick (`.cbx`): the control blue with a white check, or an empty ring.
 struct MarketCheckbox: View {
   let on: Bool
 
@@ -565,8 +590,6 @@ struct MarketCheckbox: View {
       .frame(width: 20, height: 20)
   }
 }
-
-/// A gray note on the page itself, where a section has nothing to show.
 struct MarketNote: View {
   let text: Text
 
@@ -580,8 +603,6 @@ struct MarketNote: View {
       .formBareRow()
   }
 }
-
-/// A round check, in the tint when on, as the sheets' agents.
 struct MarketCheck: View {
   let on: Bool
 
@@ -591,8 +612,6 @@ struct MarketCheck: View {
       .foregroundStyle(on ? Palette.control : Palette.faint)
   }
 }
-
-/// Subtle gray pill button with blue text for Discover rows (`Install`, `Update`).
 struct MarketPillButton: View {
   let title: LocalizedStringKey
   var busy = false
@@ -618,8 +637,6 @@ struct MarketPillButton: View {
     .disabled(busy)
   }
 }
-
-/// Quiet `✓ Installed` status text at the trailing end of a Discover row.
 struct MarketInstalledLabel: View {
   var body: some View {
     HStack(spacing: 3) {
@@ -633,8 +650,6 @@ struct MarketInstalledLabel: View {
     .accessibilityLabel(Text("Installed"))
   }
 }
-
-/// Full-width solid Kettu-blue capsule CTA used on item pages and install sheets.
 struct MarketBlueCapsuleButton: View {
   let title: Text
   var icon: ImageResource?
@@ -665,8 +680,6 @@ struct MarketBlueCapsuleButton: View {
     .disabled(busy || disabled)
   }
 }
-
-/// Full-width secondary capsule button for secondary actions (`Done`, `Cancel install`, `✓ Installed`).
 struct MarketGrayCapsuleButton: View {
   let title: Text
   var icon: ImageResource?
@@ -691,9 +704,6 @@ struct MarketGrayCapsuleButton: View {
     .disabled(disabled)
   }
 }
-
-/// Discover single-column row: 44pt tile, name with at most one trust signal, two-line summary,
-/// `publisher · kind` meta line (kind omitted inside type filters), and one trailing button.
 struct MarketDiscoverRow<Trailing: View>: View {
   let art: MarketTileArt
   let title: String
@@ -749,8 +759,6 @@ struct MarketDiscoverRow<Trailing: View>: View {
     return Text(verbatim: parts.joined(separator: " · "))
   }
 }
-
-/// Discover group section header: bold title, quiet count, optional subtitle and trailing `See all >` link.
 struct MarketGroupHeader<Trailing: View>: View {
   let title: Text
   var count: Int?
@@ -784,8 +792,6 @@ struct MarketGroupHeader<Trailing: View>: View {
     .padding(.bottom, 2)
   }
 }
-
-/// The toast at the bottom: a Liquid Glass confirmation bar with an optional `Change` action.
 struct MarketToastView: View {
   let toast: MarketToast
   let close: () -> Void
@@ -860,8 +866,6 @@ struct MarketToastView: View {
     .padding(.horizontal, 16)
   }
 }
-
-/// A sheet's head: what the sheet does, its close button, and a note under them.
 struct MarketSheetHead: View {
   let title: String
   var note: String?
@@ -879,8 +883,6 @@ struct MarketSheetHead: View {
     }
   }
 }
-
-/// A sheet's rows on one card, a hairline between them.
 struct MarketSheetCard<Content: View>: View {
   @ViewBuilder var content: Content
 
@@ -896,7 +898,6 @@ struct MarketSheetCard<Content: View>: View {
     .hairlineCard(radius: 14)
   }
 }
-
 extension View {
   /// A bottom sheet as tall as what it holds.
   func marketSheet(height: Binding<CGFloat>) -> some View {
@@ -918,8 +919,6 @@ extension View {
       .presentationBackground(ViewerSheets.ground)
   }
 }
-
-/// A page's bar at the foot (`.glassbar`): Liquid Glass, radius 28, its actions inside.
 struct MarketBar<Content: View>: View {
   @ViewBuilder var content: Content
 
@@ -932,8 +931,6 @@ struct MarketBar<Content: View>: View {
       .padding(.bottom, 4)
   }
 }
-
-/// The bar's round ••• (`.gb-more`), for a menu of what else can be done.
 struct MarketBarMore<Items: View>: View {
   @ViewBuilder var items: Items
 

@@ -1,11 +1,13 @@
 import Foundation
-import os
+
 import Testing
 
-@testable import KettuKit
+import os
 
 /// Pairing codes the hosts' own `encodePairing` wrote, and texts their `decodePairing` refuses, by
 /// tools/channel-fixtures/generate.mjs.
+@testable import KettuKit
+
 struct PairingCodeFixtures: Decodable {
   struct Code: Decodable, CustomTestStringConvertible {
     var name: String
@@ -34,7 +36,6 @@ struct PairingCodeFixtures: Decodable {
   static let file: PairingCodeFixtures? = try? JSONDecoder().decode(
     PairingCodeFixtures.self, from: resource("pairing-codes"))
 }
-
 @Suite struct PairingCodes {
   @Test func readsTheFixtures() throws {
     let file = try #require(PairingCodeFixtures.file)
@@ -285,7 +286,6 @@ struct PairingCodeFixtures: Decodable {
     }
   }
 }
-
 @Suite struct DeviceNames {
   @Test func cleansUpANameAsTheHostsDo() {
     #expect(normalizedDeviceName("  Pocket\n") == "Pocket")
@@ -312,7 +312,6 @@ struct PairingCodeFixtures: Decodable {
     #expect(isAgentNameTooLong(String(repeating: "🦊", count: maxAgentName + 1)) == true)
   }
 }
-
 @Suite struct PairingConnectionFixture {
   @Test func reproducesTheHandshakeAndTheHelloAsThePairingDevice() throws {
     let file = try #require(ChannelFixtures.file)
@@ -336,9 +335,7 @@ struct PairingCodeFixtures: Decodable {
     #expect(Welcome(json: fixture.welcome)?.deviceName == "iPhone")
   }
 }
-
 private let device = PairingDevice(name: "iPhone", model: "iPhone")
-
 private struct PairingSetup {
   let host = TestHost()
   let deviceKey = NoiseKeyPair()
@@ -364,7 +361,6 @@ private struct PairingSetup {
       })
   }
 }
-
 private final class Flag: Sendable {
   private let value = OSAllocatedUnfairLock(uncheckedState: 0)
   private let codes = OSAllocatedUnfairLock<[String]>(uncheckedState: [])
@@ -375,7 +371,6 @@ private final class Flag: Sendable {
   var count: Int { value.withLockUnchecked { $0 } }
   var lastCode: String? { codes.withLockUnchecked { $0.last } }
 }
-
 @Suite struct Pairings {
   @Test func pairsThenGoesOnAsTheHostsChannel() async throws {
     let setup = PairingSetup()
@@ -623,11 +618,9 @@ private final class Flag: Sendable {
     #expect(setup.store.hosts.first?.addresses == [lan, setup.loopback])
   }
 }
-
 extension TestHost {
   func setAddresses(_ addresses: [DirectAddress]) { self.addresses = addresses }
 }
-
 @Suite struct ShortPairingCodes {
   @Test func normalizesValidShortCodesAndRejectsAmbiguousCharacters() {
     #expect(ShortPairingCode.normalize("K7M9-P4X2") == "K7M9-P4X2")

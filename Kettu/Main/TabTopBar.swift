@@ -1,18 +1,28 @@
 import KettuKit
-import SwiftUI
 
 /// What a tab's top bar search button does: the app's search, the tab's own, or nothing where it
 /// steps aside. A tab with nothing to search puts its own action there, such as New routine.
-enum TabBarSearch {
-  case app, hidden
-  case own(() -> Void)
-  case action(icon: ImageResource, label: LocalizedStringKey, () -> Void)
-}
+import SwiftUI
 
 /// A tab root's own top bar (`.topbar`): the account at the left, which opens Settings, the
 /// computer scope beside it, and the tab's actions at the right, all on Liquid Glass; once content
 /// scrolls under it the bar turns to solid glass. The tab's opening sentence (`TabHello`) goes
 /// under it, in the page.
+
+/// The Overview's glass button: solid `attDot` pill with waiting requests across all hosts,
+/// falling back to a gray ready count when nothing waits.
+
+/// The computer scope (`.scope`): a glass capsule that says All, or the chosen computer's mark,
+/// name and state. It filters every tab. A tap opens the sheet of
+/// computers; a long press opens the system menu, where a finger slides onto a computer.
+
+/// One choice of the computer filter: its symbol, with a green dot while the computer is online
+/// and faint while it is offline; chosen, it opens into a white chip with the name.
+enum TabBarSearch {
+  case app, hidden
+  case own(() -> Void)
+  case action(icon: ImageResource, label: LocalizedStringKey, () -> Void)
+}
 struct TabTopBar<Actions: View>: View {
   typealias Search = TabBarSearch
 
@@ -45,13 +55,11 @@ struct TabTopBar<Actions: View>: View {
     .frame(height: 52)
   }
 }
-
 extension TabTopBar where Actions == EmptyView {
   init(search: Search = .app) {
     self.init(search: search) { EmptyView() }
   }
 }
-
 extension View {
   /// Puts `TabTopBar` over a tab's root page in place of the navigation bar.
   /// `overview` puts Home's Overview button before search.
@@ -69,7 +77,6 @@ extension View {
     modifier(TabTopBarModifier(search: search, actions: actions))
   }
 }
-
 private struct TabTopBarModifier<Actions: View>: ViewModifier {
   let search: TabBarSearch
   @ViewBuilder let actions: () -> Actions
@@ -118,9 +125,6 @@ private struct TabTopBarModifier<Actions: View>: ViewModifier {
       }
   }
 }
-
-/// The Overview's glass button: solid `attDot` pill with waiting requests across all hosts,
-/// falling back to a gray ready count when nothing waits.
 struct OverviewButton: View {
   @Environment(AppModel.self) private var app
 
@@ -142,10 +146,6 @@ struct OverviewButton: View {
       .accessibilityValue(badge.displayText.map { Text(verbatim: $0) } ?? Text(verbatim: ""))
   }
 }
-
-/// The computer scope (`.scope`): a glass capsule that says All, or the chosen computer's mark,
-/// name and state. It filters every tab. A tap opens the sheet of
-/// computers; a long press opens the system menu, where a finger slides onto a computer.
 struct ComputerScope: View {
   @Environment(AppModel.self) private var app
   @State private var picking = false
@@ -199,7 +199,6 @@ struct ComputerScope: View {
     .kettuGlass(in: Capsule(), interactive: true)
   }
 }
-
 struct HostFilterChips: View {
   @Environment(AppModel.self) private var app
   @Namespace private var chips
@@ -287,9 +286,6 @@ struct HostFilterChips: View {
       }
   }
 }
-
-/// One choice of the computer filter: its symbol, with a green dot while the computer is online
-/// and faint while it is offline; chosen, it opens into a white chip with the name.
 struct HostChip<Symbol: View>: View {
   let name: String
   /// The computer's state; nil for the chip of all computers.

@@ -1,20 +1,9 @@
 import CryptoKit
+
 import Foundation
-import os
+
 import os
 
-/// Per-host cache and in-flight request coalescer for artifact lists, version metadata, and
-/// immutable version files.
-///
-/// Immutable version files (`artifacts.file`) and versioned contents (`artifacts.read` with an
-/// explicit version) never change once written, so they are cached in a bounded memory LRU (and
-/// optionally in a bounded on-disk LRU cache). Artifact lists (`artifacts.list`) are cached for a
-/// freshness window and invalidated immediately on `artifacts.changed`, `artifacts.version`,
-/// reconnects, or local mutations.
-///
-/// Concurrent callers for the same resource share a single underlying RPC. Cancelling one caller's
-/// task immediately cancels only that caller without disturbing other waiters; the underlying RPC
-/// is cancelled only once the last active waiter cancels.
 public final class ArtifactCache: Sendable {
   public struct Limits: Sendable {
     /// Total bytes kept in memory for immutable version files.
@@ -648,7 +637,6 @@ public final class ArtifactCache: Sendable {
       + 128
   }
 }
-
 extension Logger {
   static let artifactCache = Logger(subsystem: "sh.kettu.ios", category: "artifact-cache")
 }

@@ -1,9 +1,29 @@
 import KettuKit
-import SwiftUI
 
 /// Usage of the computers the tabs' filter shows, added up from what each one returns: today's
 /// tokens and the fullest week, the plan limits, then the range and the filters over the figures,
 /// the trend, the breakdown, the hours of the day and every day of the year.
+import SwiftUI
+
+/// A reset credit to spend, from a card.
+
+/// The page's bars: the tabs' own top bar on the tab's root, with Refresh before search; a
+/// navigation bar with the computer under the title when pushed, and on iPad.
+
+/// The names of what the computers shown report: an agent's is the first computer's that has it.
+
+/// The tab's opening sentence: today's tokens, and the fullest week of the accounts shown.
+
+/// A line under the greeting about one computer: its system's logo, its name and what is wrong.
+
+/// The page's filters and figures; the filters last while the app runs, as on the desktop. Each
+/// computer keeps its own usage, so the page reads every one shown and adds the answers up.
+
+/// A line above the figures: what went wrong, and how to try again.
+
+/// The first read of the agents' logs: how far it has come, and from when each agent's go back.
+
+/// Nothing recorded yet on the host.
 struct UsageView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.inSplitLayout) private var inSplitLayout
@@ -219,16 +239,11 @@ struct UsageView: View {
     }
   }
 }
-
-/// A reset credit to spend, from a card.
 struct ResetRequest: Identifiable {
   let id = UUID()
   let card: PlanCard
   let title: String
 }
-
-/// The page's bars: the tabs' own top bar on the tab's root, with Refresh before search; a
-/// navigation bar with the computer under the title when pushed, and on iPad.
 private struct UsageBars: ViewModifier {
   let pushed: Bool
   let host: HostModel?
@@ -290,8 +305,6 @@ private struct UsageBars: ViewModifier {
     }
   }
 }
-
-/// The names of what the computers shown report: an agent's is the first computer's that has it.
 struct UsageNames {
   let hosts: [HostModel]
 
@@ -314,8 +327,6 @@ struct UsageNames {
     hosts.count == 1 ? hosts[0].displayName : String(localized: "\(hosts.count) computers")
   }
 }
-
-/// The tab's opening sentence: today's tokens, and the fullest week of the accounts shown.
 private struct UsageHello: View {
   let model: UsagePageModel
   let hosts: [HostModel]
@@ -373,8 +384,6 @@ private struct UsageHello: View {
     return pick { $0.limits.tightest(now: now, length: week) } ?? pick { $0.limits.tightest(now: now) }
   }
 }
-
-/// A line under the greeting about one computer: its system's logo, its name and what is wrong.
 private struct UsageHostLine: View {
   let host: HostModel
   let text: Text
@@ -392,9 +401,6 @@ private struct UsageHostLine: View {
     .accessibilityElement(children: .combine)
   }
 }
-
-/// The page's filters and figures; the filters last while the app runs, as on the desktop. Each
-/// computer keeps its own usage, so the page reads every one shown and adds the answers up.
 @Observable
 final class UsagePageModel {
   struct Filters {
@@ -900,8 +906,6 @@ final class UsagePageModel {
     status = result.status
   }
 }
-
-/// A line above the figures: what went wrong, and how to try again.
 struct UsageNotice: View {
   let text: Text
   var action: (LocalizedStringKey, () -> Void)?
@@ -921,8 +925,6 @@ struct UsageNotice: View {
     .padding(.top, 12)
   }
 }
-
-/// The first read of the agents' logs: how far it has come, and from when each agent's go back.
 private struct UsageImporting: View {
   let progress: ScanProgress
   let logs: [UsageLogStatus]
@@ -952,8 +954,6 @@ private struct UsageImporting: View {
       localized: "\(agentNames), since \(UsageFormat.day(earliest)). The page fills in as the logs are read.")
   }
 }
-
-/// Nothing recorded yet on the host.
 private struct UsageEmpty: View {
   let names: UsageNames
   let fromComputer: Bool

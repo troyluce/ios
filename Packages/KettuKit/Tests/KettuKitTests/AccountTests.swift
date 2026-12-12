@@ -1,13 +1,16 @@
 import CryptoKit
+
 import Foundation
-import os
+
 import Testing
 
-@testable import KettuKit
+import os
 
 /// The account service's OAuth endpoints and `me` in the same process, as the cloud's account
 /// Worker answers them: codes bound to their PKCE challenge, refresh tokens that rotate and sign
 /// the family out when one is used twice, and revoking.
+@testable import KettuKit
+
 final class FakeAccountService: Sendable {
   struct State {
     /// Codes the website handed out, with the challenge and the account each is for.
@@ -196,9 +199,7 @@ final class FakeAccountService: Sendable {
       (parts.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { first, _ in first })
   }
 }
-
 private let client = AccountClientInfo(name: "iPhone", os: "iOS 26.1", arch: "arm64", version: "0.3.0")
-
 private struct AccountSetup {
   let service = FakeAccountService()
   let secrets = MemorySecrets()
@@ -215,7 +216,6 @@ private struct AccountSetup {
     return account
   }
 }
-
 @Suite struct PKCEs {
   @Test func derivesTheChallengeOfRFC7636() {
     let pkce = PKCE(verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
@@ -230,7 +230,6 @@ private struct AccountSetup {
     #expect(PKCE().verifier != first.verifier)
   }
 }
-
 @Suite struct AccountSignIns {
   @Test func opensTheWebsitesSignInWithPKCEAndKeepsTheSignIn() async throws {
     let setup = AccountSetup()

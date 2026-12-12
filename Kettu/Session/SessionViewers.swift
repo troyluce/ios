@@ -1,9 +1,29 @@
 import KettuKit
-import SwiftUI
 
 /// The clients that have the session in front right now, opened from the eye under the title:
 /// this phone first, then the computer's own window or other paired devices with what each runs.
 /// Nothing while the computer is away.
+import SwiftUI
+
+/// A user message as the outline lists it.
+
+/// The session's own messages for the outline: the host's list, which reaches pages not read yet,
+/// or the messages read so far from a host without it.
+
+/// Where the thread is scrolled and where the user's messages sit in it, for the outline's bar. An
+/// object of its own, so scrolling redraws the bar and not the session screen.
+
+/// The outline as the thread's own scroll bar on its right edge: a tick per message of the user's
+/// and a thumb at the reading position, shown while the thread moves and gone 1.2 s after.
+/// Dragging anywhere along the bar steps from message to message, a card naming each and the
+/// thread following; tapping it opens the list level with the thumb.
+
+/// The outline bar's ticks, one per message or per run of them, with the one being read darker.
+
+/// The outline opened: each message's first line, and its time where it has been read; a tap
+/// jumps to it.
+
+/// Notes when a message of the user's is on screen, and where, for the outline.
 struct ViewersMenu: View {
   let host: HostModel
   let viewers: [SessionViewer]
@@ -159,8 +179,6 @@ struct ViewersMenu: View {
     kinds = Dictionary(status.devices.map { ($0.id, $0.kind) }, uniquingKeysWith: { first, _ in first })
   }
 }
-
-/// A user message as the outline lists it.
 struct OutlineRow: Identifiable, Hashable {
   let entryId: String
   let text: String
@@ -173,9 +191,6 @@ struct OutlineRow: Identifiable, Hashable {
 
   var id: String { entryId }
 }
-
-/// The session's own messages for the outline: the host's list, which reaches pages not read yet,
-/// or the messages read so far from a host without it.
 @Observable
 final class SessionOutline {
   private(set) var rows: [OutlineRow] = []
@@ -216,9 +231,6 @@ final class SessionOutline {
       .first { !$0.isEmpty } ?? ""
   }
 }
-
-/// Where the thread is scrolled and where the user's messages sit in it, for the outline's bar. An
-/// object of its own, so scrolling redraws the bar and not the session screen.
 @Observable
 final class OutlineTrack {
   /// High-frequency scroll and row geometry stay un-observed; visible bars read them through the
@@ -373,11 +385,6 @@ final class OutlineTrack {
     tick &+= 1
   }
 }
-
-/// The outline as the thread's own scroll bar on its right edge: a tick per message of the user's
-/// and a thumb at the reading position, shown while the thread moves and gone 1.2 s after.
-/// Dragging anywhere along the bar steps from message to message, a card naming each and the
-/// thread following; tapping it opens the list level with the thumb.
 struct OutlineScrubber: View {
   let rows: [OutlineRow]
   let track: OutlineTrack
@@ -669,8 +676,6 @@ struct OutlineScrubber: View {
     land(rows[next].entryId)
   }
 }
-
-/// The outline bar's ticks, one per message or per run of them, with the one being read darker.
 private struct OutlineTicks: View, Equatable {
   let rows: [OutlineRow]
   let hits: Set<String>
@@ -711,9 +716,6 @@ private struct OutlineTicks: View, Equatable {
     .animation(.spring(response: 0.2, dampingFraction: 0.86), value: activePicked)
   }
 }
-
-/// The outline opened: each message's first line, and its time where it has been read; a tap
-/// jumps to it.
 struct OutlineList: View {
   let rows: [OutlineRow]
   let reading: String?
@@ -775,8 +777,6 @@ struct OutlineList: View {
     .raised(.popover, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
   }
 }
-
-/// Notes when a message of the user's is on screen, and where, for the outline.
 struct ReadingMark: ViewModifier {
   let item: ConversationItem
   let track: OutlineTrack

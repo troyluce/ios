@@ -1,10 +1,14 @@
 import Foundation
-import os
+
 import Testing
 
-@testable import KettuKit
+import os
 
 /// 记录所有发出的 RPC 请求并按方法名返回预设响应的测试通道。
+@testable import KettuKit
+
+/// 构造最小可用会话快照，用于在 `ThreadState` 上演练 `entry.add` / `entry.update` 状态机。
+
 private final class SshRecordingChannel: HostChannel {
   private let results: [String: Result<JSONValue, Error>]
   private let asked = OSAllocatedUnfairLock<[(String, JSONValue)]>(uncheckedState: [])
@@ -29,8 +33,6 @@ private final class SshRecordingChannel: HostChannel {
     AsyncStream { $0.finish() }
   }
 }
-
-/// 构造最小可用会话快照，用于在 `ThreadState` 上演练 `entry.add` / `entry.update` 状态机。
 private func makeTestThreadState() throws -> ThreadState {
   let session: JSONObject = [
     "id": "s-ssh",
@@ -54,7 +56,6 @@ private func makeTestThreadState() throws -> ThreadState {
   ]
   return try ThreadState(snapshot: SessionSnapshot(session: session, entries: [], seq: 0))
 }
-
 @Suite("Managed SSH session cards and RPCs")
 struct SshSessionTypesTests {
   @Test func roundTripsSshAccessExecAndAlertEntries() throws {

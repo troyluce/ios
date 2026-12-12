@@ -1,10 +1,28 @@
 import KettuKit
+
 import Observation
+
 import SwiftUI
-import WebKit
 
 /// An artifact as the viewer shows it: the version on screen, the latest unless one was picked,
 /// read and laid out; its record from the lists; and the sessions using it now.
+import WebKit
+
+/// Which sheet the viewer has open over the page.
+
+/// An artifact, live and isolated from the app: a single page at the screen's size, or a canvas of
+/// its pages that pans and zooms. The glass bar floats over it: the title opens the version
+/// history, then comments and More; under the bar the published pill opens the share sheet.
+
+/// An agent's pointer on the page it draws (`.cur`): the arrow in ink and its name on an ink tag.
+
+/// A bar over the page: what shows instead of the latest, and the action that restores it.
+/// At the page's foot while the computer keeping the artifact is away: what the page asked for
+/// comes back empty until it is back.
+
+/// A single page filling the screen, live and interactive.
+
+/// The artifacts shown in Desktop view, kept on this device by host and id.
 @Observable
 final class ArtifactViewerModel {
   enum Failure: Equatable {
@@ -375,17 +393,11 @@ final class ArtifactViewerModel {
     }
   }
 }
-
-/// Which sheet the viewer has open over the page.
 enum ViewerSheet: String, Identifiable {
   case versions, comments, share
 
   var id: String { rawValue }
 }
-
-/// An artifact, live and isolated from the app: a single page at the screen's size, or a canvas of
-/// its pages that pans and zooms. The glass bar floats over it: the title opens the version
-/// history, then comments and More; under the bar the published pill opens the share sheet.
 struct ArtifactViewer: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
@@ -1421,8 +1433,6 @@ struct ArtifactViewer: View {
     Rectangle().fill(Palette.lineStrong).frame(width: 0.5, height: 22)
   }
 }
-
-/// An agent's pointer on the page it draws (`.cur`): the arrow in ink and its name on an ink tag.
 private struct AgentPointer: View {
   let agentId: String?
   let name: String
@@ -1459,10 +1469,6 @@ private struct AgentPointer: View {
     .accessibilityHidden(true)
   }
 }
-
-/// A bar over the page: what shows instead of the latest, and the action that restores it.
-/// At the page's foot while the computer keeping the artifact is away: what the page asked for
-/// comes back empty until it is back.
 private struct PageOfflineCapsule: View {
   let name: String
 
@@ -1481,7 +1487,6 @@ private struct PageOfflineCapsule: View {
     .padding(.horizontal, 16)
   }
 }
-
 private struct StatusCapsule: View {
   let lead: Text
   let action: Text
@@ -1505,8 +1510,6 @@ private struct StatusCapsule: View {
     .kettuGlass(in: Capsule())
   }
 }
-
-/// A single page filling the screen, live and interactive.
 struct ArtifactPage: UIViewRepresentable {
   let configuration: WKWebViewConfiguration
   let origin: String
@@ -1569,8 +1572,6 @@ struct ArtifactPage: UIViewRepresentable {
     view.load(URLRequest(url: url))
   }
 }
-
-/// The artifacts shown in Desktop view, kept on this device by host and id.
 enum ArtifactDesktopView {
   private static let key = "artifactDesktopView"
 

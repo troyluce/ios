@@ -1,11 +1,13 @@
 import Foundation
-import os
+
 import Testing
 
-@testable import KettuKit
+import os
 
 // Workflow tasks and the workflow library as the agent host sends them (`src/shared/workflow.ts`)
 // and validates their requests (`src/agent-host/validate.ts`).
+
+@testable import KettuKit
 
 private final class RecordingChannel: HostChannel {
   private let results: [String: JSONValue]
@@ -24,7 +26,6 @@ private final class RecordingChannel: HostChannel {
 
   func messages() -> AsyncStream<ChannelMessage> { AsyncStream { $0.finish() } }
 }
-
 private let workflow: JSONValue = [
   "format": 1, "name": "Feature development", "description": "Plan, build, review and ship.",
   "locales": ["zh-CN": ["name": "功能开发", "steps": ["plan": "计划"]]], "sendBackLimit": 3,
@@ -49,7 +50,6 @@ private let workflow: JSONValue = [
     ],
   ],
 ]
-
 private func summaryFields(status: String = "running") -> JSONObject {
   [
     "id": "t-0123456789ab", "projectPath": "/Users/me/habit-tracker", "title": "Export shortcut",
@@ -74,7 +74,6 @@ private func summaryFields(status: String = "running") -> JSONObject {
     "pinnedAt": nil, "archivedAt": nil, "unread": false, "createdAt": 500, "updatedAt": 3_000,
   ]
 }
-
 private func taskView() -> JSONValue {
   var view = summaryFields()
   view["text"] = "Add an export shortcut to the habit list."
@@ -120,7 +119,6 @@ private func taskView() -> JSONValue {
   view["from"] = ["sessionId": "s-parent"]
   return .object(view)
 }
-
 private func session(origin: String, task: JSONValue? = nil) -> JSONValue {
   var json: JSONObject = [
     "id": "s-build", "agentId": "codex", "projectPath": "/Users/me/habit-tracker", "scratch": false, "title": "Build",
@@ -131,7 +129,6 @@ private func session(origin: String, task: JSONValue? = nil) -> JSONValue {
   if let task { json["task"] = task }
   return .object(json)
 }
-
 @Suite struct WorkflowDecoding {
   @Test func readsATaskWithItsRoundsWaitingStepsAndNeeds() throws {
     let task: TaskView = try taskView().decode()
@@ -242,7 +239,6 @@ private func session(origin: String, task: JSONValue? = nil) -> JSONValue {
     #expect(next == .start(steps: ["build", "test"]))
   }
 }
-
 @Suite struct TaskList {
   @Test func followsTheTaskEventsAndKeepsThemInTheSavedLists() throws {
     var cache = HostCache()
@@ -289,7 +285,6 @@ private func session(origin: String, task: JSONValue? = nil) -> JSONValue {
     #expect(cache.tasks.isEmpty && cache.loaded)
   }
 }
-
 @Suite struct TaskRequests {
   @Test func startsATaskWithOnlyTheFieldsChosen() async throws {
     let channel = RecordingChannel(["tasks.start": taskView()])

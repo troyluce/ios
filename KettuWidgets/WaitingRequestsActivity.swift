@@ -469,11 +469,11 @@ private struct ActivityCard: View {
         Spacer(minLength: 8)
         if let since = shown.shown.facts.since {
           WaitingDuration(since: since)
-          .font(.system(size: 12.5, weight: .medium))
-          .monospacedDigit()
-          .foregroundStyle(LiveInk.tertiary)
-          .lineLimit(1)
-          .multilineTextAlignment(.trailing)
+            .font(.system(size: 12.5, weight: .medium))
+            .monospacedDigit()
+            .foregroundStyle(LiveInk.tertiary)
+            .lineLimit(1)
+            .multilineTextAlignment(.trailing)
         } else if let host = shown.shown.hostName {
           Text(verbatim: host)
             .font(.system(size: 12.5))
@@ -496,11 +496,11 @@ private struct ActivityCard: View {
         Spacer(minLength: 8)
         if let since = shown.shown.facts.since {
           WaitingDuration(since: since)
-          .font(.system(size: 12.5, weight: .medium))
-          .monospacedDigit()
-          .foregroundStyle(LiveInk.tertiary)
-          .lineLimit(1)
-          .multilineTextAlignment(.trailing)
+            .font(.system(size: 12.5, weight: .medium))
+            .monospacedDigit()
+            .foregroundStyle(LiveInk.tertiary)
+            .lineLimit(1)
+            .multilineTextAlignment(.trailing)
         }
       }
       if let body = shown.cleanAskBody ?? shown.ask {
@@ -2076,7 +2076,9 @@ private struct WaitingDuration: View {
 
   var body: some View {
     if #available(iOS 18.0, *) {
-      Text("Waiting \(Text(.currentDate, format: .offset(to: since, allowedFields: [.hour, .minute], maxFieldCount: 1, sign: .never)))")
+      Text(
+        "Waiting \(Text(.currentDate, format: .offset(to: since, allowedFields: [.hour, .minute], maxFieldCount: 1, sign: .never)))"
+      )
     } else {
       Text("Waiting \(Text(since, style: .relative))")
     }

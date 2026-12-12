@@ -349,17 +349,19 @@ enum Palette {
 nonisolated extension Color {
   func kettuMix(with other: Color, by amount: Double) -> Color {
     if #available(iOS 18.0, *) { return mix(with: other, by: amount) }
-    return Color(uiColor: UIColor { traits in
-      let first = UIColor(self).resolvedColor(with: traits)
-      let second = UIColor(other).resolvedColor(with: traits)
-      var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 0
-      var r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, a2: CGFloat = 0
-      first.getRed(&r1, green: &g1, blue: &b1, alpha: &a1)
-      second.getRed(&r2, green: &g2, blue: &b2, alpha: &a2)
-      let fraction = CGFloat(min(1, max(0, amount)))
-      return UIColor(red: r1 + (r2 - r1) * fraction, green: g1 + (g2 - g1) * fraction,
-        blue: b1 + (b2 - b1) * fraction, alpha: a1 + (a2 - a1) * fraction)
-    })
+    return Color(
+      uiColor: UIColor { traits in
+        let first = UIColor(self).resolvedColor(with: traits)
+        let second = UIColor(other).resolvedColor(with: traits)
+        var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 0
+        var r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, a2: CGFloat = 0
+        first.getRed(&r1, green: &g1, blue: &b1, alpha: &a1)
+        second.getRed(&r2, green: &g2, blue: &b2, alpha: &a2)
+        let fraction = CGFloat(min(1, max(0, amount)))
+        return UIColor(
+          red: r1 + (r2 - r1) * fraction, green: g1 + (g2 - g1) * fraction,
+          blue: b1 + (b2 - b1) * fraction, alpha: a1 + (a2 - a1) * fraction)
+      })
   }
 
   init(hex: UInt32) {

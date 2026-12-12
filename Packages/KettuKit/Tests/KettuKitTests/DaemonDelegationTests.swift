@@ -1,6 +1,8 @@
 import Foundation
-import os
+
 import Testing
+
+import os
 
 @testable import KettuKit
 
@@ -29,12 +31,12 @@ private final class StubHostChannel: HostChannel {
     AsyncStream { $0.finish() }
   }
 }
-
 @Suite struct DaemonDelegationTests {
   private let base = URL(string: "https://www.kettu.test")!
 
   @Test func delegateDaemonSendsExpectedPayloadAndParsesResult() async throws {
-    let captured = OSAllocatedUnfairLock<(path: String?, auth: String?, body: JSONValue?)>(uncheckedState: (nil, nil, nil))
+    let captured = OSAllocatedUnfairLock<(path: String?, auth: String?, body: JSONValue?)>(
+      uncheckedState: (nil, nil, nil))
     let service = AccountService(
       base: base,
       fetch: { request in
@@ -44,19 +46,19 @@ private final class StubHostChannel: HostChannel {
         }
         let body = """
           {
-            "familyId": "fam-daemon-1",
-            "access_token": "at_1",
-            "token_type": "Bearer",
-            "expires_in": 3600,
-            "refresh_token": "rt_daemon_1",
-            "account": {
-              "id": "acc-1",
-              "email": "ada@example.com",
-              "name": "Ada",
-              "avatarUrl": "/api/v1/avatars/ada.webp"
-            },
-            "subscription": { "status": "active" }
-          }
+  "familyId": "fam-daemon-1",
+  "access_token": "at_1",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "refresh_token": "rt_daemon_1",
+  "account": {
+    "id": "acc-1",
+    "email": "ada@example.com",
+    "name": "Ada",
+    "avatarUrl": "/api/v1/avatars/ada.webp"
+  },
+  "subscription": { "status": "active" }
+}
           """
         let response = HTTPURLResponse(
           url: request.url!, statusCode: 201, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!

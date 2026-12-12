@@ -1,11 +1,13 @@
 import Foundation
-import os
+
 import Testing
 
-@testable import KettuKit
+import os
 
 // Sub-sessions as the host writes them (`src/shared/thread.ts`, `src/shared/agent-host.ts`): who
 // sent a message, which entries are sessions the agent started, and New sub-session's request.
+
+@testable import KettuKit
 
 private let session: JSONObject = [
   "id": "child", "agentId": "codex", "projectPath": "/tmp/project", "acpSessionId": "acp-1", "status": "ready",
@@ -13,19 +15,15 @@ private let session: JSONObject = [
   "turnStartUsed": nil, "createdAt": 1, "updatedAt": 1, "parentId": "parent", "origin": "user", "subagent": nil,
   "routine": nil, "queue": [], "queuePaused": false,
 ]
-
 private func thread(_ entries: [JSONObject], session: JSONObject = session) throws -> ThreadState {
   try ThreadState(snapshot: SessionSnapshot(session: session, entries: entries, seq: 0, older: nil, plan: nil))
 }
-
 private func user(_ thread: ThreadState, _ id: String) -> UserEntry? {
   if case .user(let entry) = thread.byId[id] { entry } else { nil }
 }
-
 private func started(_ thread: ThreadState, _ id: String) -> SubagentEntry? {
   if case .subagent(let entry) = thread.byId[id] { entry } else { nil }
 }
-
 private final class RecordingChannel: HostChannel {
   private let asked = OSAllocatedUnfairLock<[(String, JSONValue)]>(uncheckedState: [])
 
@@ -43,7 +41,6 @@ private final class RecordingChannel: HostChannel {
 
   func messages() -> AsyncStream<ChannelMessage> { AsyncStream { $0.finish() } }
 }
-
 @Suite struct SubSessionThreads {
   @Test func readsWhoSentAMessageFromAnotherSession() throws {
     let state = try thread([
@@ -103,7 +100,6 @@ private final class RecordingChannel: HostChannel {
     #expect(state.session.queue.last?.from == nil)
   }
 }
-
 @Suite struct SubSessionRequests {
   @Test func startsASubSessionUnderItsParent() async throws {
     let channel = RecordingChannel()

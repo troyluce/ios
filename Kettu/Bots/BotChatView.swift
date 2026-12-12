@@ -1,17 +1,34 @@
 import KettuKit
-import SwiftUI
 
 /// 指向指定 Home Host 上某个 Bot 的导航标识符（统一推入方案 C 的 `BotPage`）。
-struct BotRef: Hashable, Codable {
-  var hostId: String
-  var botId: String
-}
+import SwiftUI
 
 /// Bot 单条对话页（平权对话 + 动态 Default，支持并行对话、外部渠道私聊/群对话与新建空白对话）：
 /// - 干净顶栏：直接显示当前对话真实标题与 `<Bot> · <Host>`，右侧菜单支持重命名 / 设为默认 / 归档 / 永久删除，右滑边缘返回 `BotPage`。
 /// - 顶部状态条：主电脑离线提示 / Bot 暂停横幅（带一键恢复与查看拦下来电）。
 /// - 托盘复用原生 Permission Mode 权限选择器（外部群聊按入口上限置灰锁定）与 Agent/模型/推理选择器。
 /// - 底部浮现待审批工作停靠栏（`BotWorkApprovalDock`）。
+
+// MARK: - 共享 Bot 对话头部上下文与停靠栏组件
+
+/// 透传给 `SessionScreen` 与 `ComposerArea` 的 Bot 对话上下文。
+
+/// 兼容旧引用的快捷派发标签（保留以免旧文件失效）。
+
+/// 输入框上方 1 行轻浮实时任务条（点击直达正在执行的工作会话）。
+
+/// Bot chat title with chevron opening the Chat Switcher sheet.
+
+/// Bot chat trailing Desktop Status Capsule opening the Bot Column large sheet.
+
+// MARK: - 拇指区液态玻璃审批停靠栏
+
+/// 待审批的 `bot_work` 工作项模型（审批目标为 Home Host 的 Bot 对话，而非只读的 `workSessionId`）。
+
+struct BotRef: Hashable, Codable {
+  var hostId: String
+  var botId: String
+}
 struct BotChatView: View {
   private struct PendingBotModel: Equatable {
     var agentId: String
@@ -1252,10 +1269,6 @@ struct BotChatView: View {
     }
   }
 }
-
-// MARK: - 共享 Bot 对话头部上下文与停靠栏组件
-
-/// 透传给 `SessionScreen` 与 `ComposerArea` 的 Bot 对话上下文。
 struct BotChatHeaderContext {
   let bot: BotView
   let host: HostModel
@@ -1289,8 +1302,6 @@ struct BotChatHeaderContext {
   var onOpenChatSwitcher: (() -> Void)? = nil
   var onOpenColumn: (() -> Void)? = nil
 }
-
-/// 兼容旧引用的快捷派发标签（保留以免旧文件失效）。
 struct BotQuickDispatchChip: View {
   var body: some View {
     HStack(spacing: 5) {
@@ -1300,8 +1311,6 @@ struct BotQuickDispatchChip: View {
     .foregroundStyle(Palette.ink)
   }
 }
-
-/// 输入框上方 1 行轻浮实时任务条（点击直达正在执行的工作会话）。
 struct BotLiveWorkStrip: View {
   let request: BotRequest
   let action: () -> Void
@@ -1338,8 +1347,6 @@ struct BotLiveWorkStrip: View {
     .buttonStyle(.plain)
   }
 }
-
-/// Bot chat title with chevron opening the Chat Switcher sheet.
 struct BotNavTitleView: View {
   let context: BotChatHeaderContext
 
@@ -1392,8 +1399,6 @@ struct BotNavTitleView: View {
     .buttonStyle(.plain)
   }
 }
-
-/// Bot chat trailing Desktop Status Capsule opening the Bot Column large sheet.
 struct BotNavTrailingActions: View {
   let context: BotChatHeaderContext
   @Environment(\.tabletWorkbench) private var tabletWorkbench
@@ -1429,10 +1434,6 @@ struct BotNavTrailingActions: View {
     }
   }
 }
-
-// MARK: - 拇指区液态玻璃审批停靠栏
-
-/// 待审批的 `bot_work` 工作项模型（审批目标为 Home Host 的 Bot 对话，而非只读的 `workSessionId`）。
 struct WaitingBotWork: Identifiable {
   let id: String
   var botId: String = ""
@@ -1458,7 +1459,6 @@ struct WaitingBotWork: Identifiable {
   let sourceLabel: String?
   let updatedAt: Double
 }
-
 struct BotWorkApprovalDock: View {
   let items: [WaitingBotWork]
   @Binding var selectedId: String?
@@ -1617,7 +1617,6 @@ struct BotWorkApprovalDock: View {
     return parts.joined(separator: " · ")
   }
 }
-
 extension BotWorkbenchSheet.Tab: Identifiable {
   var id: Self { self }
 }

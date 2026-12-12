@@ -1,10 +1,19 @@
 import KettuKit
-import SwiftUI
 
 /// The artifacts of the computers the tabs' filter shows, as the desktop's page has them: tabs for
 /// the kinds, a filter by agent and project, the order and the layout, then the cards, with
 /// Recently deleted at the end; from a session's panel, only its project's, newest first. An
 /// offline computer's artifacts come from this iPhone's copy.
+import SwiftUI
+
+/// 产物页导航栏、Tab 顶栏与多选底部液态玻璃操作栏（收口为独立 ViewModifier 保持主视图浅层结构）。
+
+/// 产物批量删除底部液态玻璃操作栏（对齐 `ArchivedSessionsView` 的悬浮玻璃胶囊规范）。
+
+/// Nothing on the computers shown yet: what shows here, then the four kinds to ask an agent for,
+/// each starting New session with a first message for it, and New session itself.
+
+/// A card dims a little while it is pressed.
 struct ArtifactsView: View {
   enum Scope: Hashable {
     case project(hostId: String, path: String)
@@ -890,8 +899,6 @@ struct ArtifactsView: View {
     model.run { try await host.client.renameArtifact(renaming.id, title: title) }
   }
 }
-
-/// 产物页导航栏、Tab 顶栏与多选底部液态玻璃操作栏（收口为独立 ViewModifier 保持主视图浅层结构）。
 private struct ArtifactsChrome: ViewModifier {
   let host: HostModel?
   let projectPath: String?
@@ -995,8 +1002,6 @@ private struct ArtifactsChrome: ViewModifier {
     }
   }
 }
-
-/// 产物批量删除底部液态玻璃操作栏（对齐 `ArchivedSessionsView` 的悬浮玻璃胶囊规范）。
 private struct ArtifactsSelectionBar: View {
   let selectedCount: Int
   let allSelected: Bool
@@ -1048,9 +1053,6 @@ private struct ArtifactsSelectionBar: View {
     .padding(.bottom, 6)
   }
 }
-
-/// Nothing on the computers shown yet: what shows here, then the four kinds to ask an agent for,
-/// each starting New session with a first message for it, and New session itself.
 private struct ArtifactsEmpty: View {
   @Environment(AppModel.self) private var app
 
@@ -1144,8 +1146,6 @@ private struct ArtifactsEmpty: View {
     }
   }
 }
-
-/// A card dims a little while it is pressed.
 struct ArtifactPressStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label.opacity(configuration.isPressed ? 0.85 : 1)

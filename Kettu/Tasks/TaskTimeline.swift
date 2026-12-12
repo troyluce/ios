@@ -1,9 +1,32 @@
 import KettuKit
-import SwiftUI
 
 /// The task as it went while it runs: where it came from, a card per round of a step and the
 /// notes added, in the order they came, and a line while the next step's agent is picked. Once it
 /// ended, what it delivered and how each step went.
+import SwiftUI
+
+/// "Started from “Export shortcut”" over the workflow's name, with the time it started; the
+/// session it came from opens with a tap.
+
+/// What was asked, for a task that did not come from a conversation, on a gray ground with its
+/// pace.
+
+/// Times as the task's page writes them.
+
+/// Who does a step, as a 24-point tile: the agent's mark, Auto's violet sparkle, or the person.
+
+/// A round of a step as a card: who did it, with which model and who picked them, its time, why
+/// the picking agent chose it, its outcome and the document it handed in, and what the person sent
+/// it back with. The card opens the round's session.
+
+/// While the step that ended picks who does the next one.
+
+/// An ended task: what it delivered, its pull requests, documents, files and links and its
+/// branch, then each step with how often it was sent back, its rounds and their time.
+
+/// Inline Markdown as a short summary shows it.
+
+/// A note the person added for the steps, as a message they sent.
 struct TaskTimeline: View {
   let view: TaskView
   let model: TaskPageModel
@@ -86,9 +109,6 @@ struct TaskTimeline: View {
     }
   }
 }
-
-/// "Started from “Export shortcut”" over the workflow's name, with the time it started; the
-/// session it came from opens with a tap.
 private struct TaskOrigin: View {
   let view: TaskView
   let host: HostModel
@@ -133,9 +153,6 @@ private struct TaskOrigin: View {
     }
   }
 }
-
-/// What was asked, for a task that did not come from a conversation, on a gray ground with its
-/// pace.
 private struct TaskRequirement: View {
   let view: TaskView
   @State private var expanded = false
@@ -178,8 +195,6 @@ private struct TaskRequirement: View {
     }
   }
 }
-
-/// Times as the task's page writes them.
 enum TaskTime {
   /// "16:02" today, else with its date.
   static func clock(_ at: Double) -> String {
@@ -188,8 +203,6 @@ enum TaskTime {
       ? date.formatted(date: .omitted, time: .shortened) : date.formatted(date: .abbreviated, time: .shortened)
   }
 }
-
-/// Who does a step, as a 24-point tile: the agent's mark, Auto's violet sparkle, or the person.
 struct TaskWhoTile: View {
   let agentId: String?
   var you = false
@@ -210,10 +223,6 @@ struct TaskWhoTile: View {
     .accessibilityHidden(true)
   }
 }
-
-/// A round of a step as a card: who did it, with which model and who picked them, its time, why
-/// the picking agent chose it, its outcome and the document it handed in, and what the person sent
-/// it back with. The card opens the round's session.
 struct TaskRoundCard: View {
   let view: TaskView
   let round: RoundView
@@ -334,8 +343,6 @@ struct TaskRoundCard: View {
     }
   }
 }
-
-/// While the step that ended picks who does the next one.
 private struct TaskPickingLine: View {
   var body: some View {
     HStack(spacing: 9) {
@@ -349,9 +356,6 @@ private struct TaskPickingLine: View {
     .padding(.top, 2)
   }
 }
-
-/// An ended task: what it delivered, its pull requests, documents, files and links and its
-/// branch, then each step with how often it was sent back, its rounds and their time.
 private struct TaskEndedSummary: View {
   let view: TaskView
   let model: TaskPageModel
@@ -436,8 +440,6 @@ private struct TaskEndedSummary: View {
     .disabled(session == nil)
   }
 }
-
-/// Inline Markdown as a short summary shows it.
 enum TaskText {
   static func inline(_ markdown: String) -> AttributedString {
     let options = AttributedString.MarkdownParsingOptions(
@@ -445,8 +447,6 @@ enum TaskText {
     return (try? AttributedString(markdown: markdown, options: options)) ?? AttributedString(markdown)
   }
 }
-
-/// A note the person added for the steps, as a message they sent.
 private struct TaskNoteBubble: View {
   let note: TaskNote
 

@@ -1,5 +1,4 @@
 import KettuKit
-import SwiftUI
 
 // What the MCP servers tab and a server's page are drawn with: a library row (`.srv`), its state
 // with a dot (`.st`), the small tags (`.htag`), the gray line at a group's end (`.gline`) and a
@@ -7,6 +6,36 @@ import SwiftUI
 
 /// A check's state with its dot (`.st`): green when connected, amber for a sign-in, red with the
 /// reason when it failed, a hollow dot when idle, a spinner while it checks.
+import SwiftUI
+
+/// A small tag on its tint (`.htag`): amber for what needs the user, blue, red, green or gray.
+
+/// What a tool does, as the host tags it from a trusted source: Read-only, Changes things or
+/// Deletes, the last in red.
+
+/// One line of a row's facts (`.srv-l`), its parts between faint dots.
+
+/// The marks of the agents a server goes to, 13 points, close together.
+
+/// A library or a terminal row (`.srv`): the 40-point tile, the name, lines of facts, the buttons
+/// a row needs under them, and its end centred.
+
+/// A file's path in mono, its middle cut when it is long, so its name stays.
+
+/// Copy path: the phone opens no file on the computer, so it gives the path instead.
+
+/// The gray line at a group's end (`.gline`): an icon, what it says with a path under it, and an
+/// action; `warn` puts it on the amber tint.
+
+/// The amber tint for a line that warns; the card's own ground otherwise.
+
+/// A server's tile, as the Marketplace draws a kept one: its service's mark, its site's icon or
+/// the MCP glyph in its own hue.
+
+/// A key or a setting's name inside a sentence, in the app's inline code style.
+
+/// A command or name in mono 14 / 500 (`.kq b`). SF Mono runs about 2.5% wider than the frames'
+/// mono, so a value the frame fits on one line shrinks that little before it wraps.
 struct McpStateLabel: View {
   let check: McpCheck?
   let spec: McpSpec
@@ -38,8 +67,6 @@ struct McpStateLabel: View {
     .layoutPriority(1)
   }
 }
-
-/// A small tag on its tint (`.htag`): amber for what needs the user, blue, red, green or gray.
 struct McpTag: View {
   let text: Text
   var tone: Tone? = .warn
@@ -54,9 +81,6 @@ struct McpTag: View {
       .background(tone?.tint ?? Palette.subtle, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
   }
 }
-
-/// What a tool does, as the host tags it from a trusted source: Read-only, Changes things or
-/// Deletes, the last in red.
 struct McpToolTag: View {
   let tag: String
 
@@ -72,8 +96,6 @@ struct McpToolTag: View {
     }
   }
 }
-
-/// One line of a row's facts (`.srv-l`), its parts between faint dots.
 struct McpFacts: View {
   let parts: [AnyView]
 
@@ -92,8 +114,6 @@ struct McpFacts: View {
     .lineLimit(1)
   }
 }
-
-/// The marks of the agents a server goes to, 13 points, close together.
 struct McpAgentMarks: View {
   let ids: [String]
   var size: CGFloat = 13
@@ -106,9 +126,6 @@ struct McpAgentMarks: View {
     .accessibilityHidden(true)
   }
 }
-
-/// A library or a terminal row (`.srv`): the 40-point tile, the name, lines of facts, the buttons
-/// a row needs under them, and its end centred.
 struct McpRow<Lines: View, Actions: View, Trailing: View>: View {
   var tile: AnyView?
   let name: Text
@@ -156,7 +173,6 @@ struct McpRow<Lines: View, Actions: View, Trailing: View>: View {
     .contentShape(Rectangle())
   }
 }
-
 extension HorizontalAlignment {
   /// The leading edge of a row's name and lines, which its buttons line starts at.
   fileprivate enum McpText: AlignmentID {
@@ -164,7 +180,6 @@ extension HorizontalAlignment {
   }
   fileprivate static let mcpText = HorizontalAlignment(McpText.self)
 }
-
 extension McpRow where Actions == EmptyView {
   init(
     tile: AnyView?, name: Text, newDot: Bool = false, dim: Bool = false, @ViewBuilder lines: () -> Lines,
@@ -174,15 +189,12 @@ extension McpRow where Actions == EmptyView {
       tile: tile, name: name, newDot: newDot, dim: dim, lines: lines, actions: { EmptyView() }, trailing: trailing)
   }
 }
-
 extension View {
   /// A library row's padding in its card (`.srv`): 11 by 14.
   func mcpRowInsets() -> some View {
     formRowInsets(EdgeInsets(top: 11, leading: 14, bottom: 11, trailing: 14))
   }
 }
-
-/// A file's path in mono, its middle cut when it is long, so its name stays.
 struct McpPath: View {
   let path: String
   var size: CGFloat = 12
@@ -218,8 +230,6 @@ struct McpPath: View {
     return forms
   }
 }
-
-/// Copy path: the phone opens no file on the computer, so it gives the path instead.
 struct McpCopyPath: View {
   let path: String
   var show: (String) -> Void
@@ -232,9 +242,6 @@ struct McpCopyPath: View {
     .buttonStyle(.secondary(.small))
   }
 }
-
-/// The gray line at a group's end (`.gline`): an icon, what it says with a path under it, and an
-/// action; `warn` puts it on the amber tint.
 struct McpLine<Action: View>: View {
   let icon: ImageResource
   let text: Text
@@ -259,8 +266,6 @@ struct McpLine<Action: View>: View {
     .modifier(WarnGround(warn: warn))
   }
 }
-
-/// The amber tint for a line that warns; the card's own ground otherwise.
 private struct WarnGround: ViewModifier {
   let warn: Bool
 
@@ -268,9 +273,6 @@ private struct WarnGround: ViewModifier {
     if warn { content.listRowBackground(Palette.warningTint) } else { content }
   }
 }
-
-/// A server's tile, as the Marketplace draws a kept one: its service's mark, its site's icon or
-/// the MCP glyph in its own hue.
 @MainActor
 enum McpTiles {
   static func kept(_ server: MarketServer, model: MarketplaceModel, size: MarketTileSize = .list) -> AnyView {
@@ -303,8 +305,6 @@ enum McpTiles {
     }
   }
 }
-
-/// A key or a setting's name inside a sentence, in the app's inline code style.
 enum McpInlineCode {
   static func text(_ code: String) -> Text {
     // Thin spaces give the tint a little room around the letters.
@@ -315,9 +315,6 @@ enum McpInlineCode {
     return Text(piece)
   }
 }
-
-/// A command or name in mono 14 / 500 (`.kq b`). SF Mono runs about 2.5% wider than the frames'
-/// mono, so a value the frame fits on one line shrinks that little before it wraps.
 struct McpMonoValue: View {
   let text: String
   @State private var room: CGFloat = 0

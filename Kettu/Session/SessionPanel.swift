@@ -1,8 +1,38 @@
 import KettuKit
+
 import Observation
-import SwiftUI
 
 /// Core session panels kept backward-compatible with `AppRoute.sessionPanel` and existing callers.
+import SwiftUI
+
+/// Complete set of Workbench destinations, including Live Surfaces (Terminal, Devices, Browser,
+/// Computer), Swarm, and installed Plugin panels (`"<pluginId>/<viewId>"`).
+
+/// What each panel page holds right now, for the Workbench tiles and menu rows: uncommitted changes,
+/// pull request number, artifacts count, and model request count. What a part held when last opened
+/// is kept so the panel button can indicate fresh updates.
+
+/// The page any panel or Workbench tile pushes. Supports both `SessionPanel` (legacy/route callers)
+/// and `WorkbenchPanel` (Browser, Computer, Swarm, Plugin panels, focused Terminal/Devices).
+
+// MARK: - Workbench Sheet & Embeddable View (D1, `g1-shell`, `g6-workbench`, `g6-live`)
+
+/// Sheet presentation of the Session Workbench (`panel/m-workbench.html` & `g6-live/swarm-wb.html`).
+/// When `onOpenPanel` is provided (e.g. by `SessionScreen` pushing onto the root `NavigationStack`),
+/// tapping any tile invokes `onOpenPanel` and dismisses; when `onOpenPanel` is nil, tapping a tile
+/// pushes `SessionPanelPage` cleanly inside the sheet's own `NavigationStack`.
+
+/// Embeddable Session Workbench view — shared by `SessionWorkbenchSheet` on iPhone and the third
+/// column inspector on iPad! Renders the 3-column fixed-position tile grid with live subtitles,
+/// conditional Swarm tile, installed Plugin panel tiles, `Add a panel`, and the session list below.
+
+/// One tile in the 3-column Workbench grid (`wbt`).
+
+// MARK: - Session Artifacts Pane with `This session` / `In this project` filter pills (`g6-workbench/artifacts.html`)
+
+/// Session-scoped Artifacts page pushed from Workbench / Session panel: adds `This session` and
+/// `In this project` filter pills with counts, defaulting to `In this project`, and marks cards
+/// written by this session with the `This session` tag.
 enum SessionPanel: String, Identifiable, CaseIterable, Hashable {
   case files, changes, artifacts, surfaces, board, subSessions, requests
 
@@ -45,9 +75,6 @@ enum SessionPanel: String, Identifiable, CaseIterable, Hashable {
     }
   }
 }
-
-/// Complete set of Workbench destinations, including Live Surfaces (Terminal, Devices, Browser,
-/// Computer), Swarm, and installed Plugin panels (`"<pluginId>/<viewId>"`).
 enum WorkbenchPanel: Identifiable, Hashable {
   case files
   case changes
@@ -134,10 +161,6 @@ enum WorkbenchPanel: Identifiable, Hashable {
     self = panel.workbenchPanel
   }
 }
-
-/// What each panel page holds right now, for the Workbench tiles and menu rows: uncommitted changes,
-/// pull request number, artifacts count, and model request count. What a part held when last opened
-/// is kept so the panel button can indicate fresh updates.
 @Observable
 final class PanelSummary {
   /// The working tree's changes; nil until the repository is read, and for a folder that is not one.
@@ -231,7 +254,6 @@ final class PanelSummary {
     }
   }
 }
-
 extension SessionPanel {
   /// The part last opened from a host's sessions, which a long press on the panel button opens.
   static func lastUsed(on hostId: String) -> SessionPanel? {
@@ -248,9 +270,6 @@ extension SessionPanel {
     UserDefaults.standard.set(rawValue, forKey: "panel.last.\(hostId)")
   }
 }
-
-/// The page any panel or Workbench tile pushes. Supports both `SessionPanel` (legacy/route callers)
-/// and `WorkbenchPanel` (Browser, Computer, Swarm, Plugin panels, focused Terminal/Devices).
 struct SessionPanelPage: View {
   let target: WorkbenchPanel
   let session: SessionModel
@@ -322,13 +341,6 @@ struct SessionPanelPage: View {
     .kettuToolbarVisibility(.hidden, for: .tabBar)
   }
 }
-
-// MARK: - Workbench Sheet & Embeddable View (D1, `g1-shell`, `g6-workbench`, `g6-live`)
-
-/// Sheet presentation of the Session Workbench (`panel/m-workbench.html` & `g6-live/swarm-wb.html`).
-/// When `onOpenPanel` is provided (e.g. by `SessionScreen` pushing onto the root `NavigationStack`),
-/// tapping any tile invokes `onOpenPanel` and dismisses; when `onOpenPanel` is nil, tapping a tile
-/// pushes `SessionPanelPage` cleanly inside the sheet's own `NavigationStack`.
 struct SessionWorkbenchSheet: View {
   let session: SessionModel
   let summary: PanelSummary
@@ -426,10 +438,6 @@ struct SessionWorkbenchSheet: View {
     .presentationDragIndicator(.visible)
   }
 }
-
-/// Embeddable Session Workbench view — shared by `SessionWorkbenchSheet` on iPhone and the third
-/// column inspector on iPad! Renders the 3-column fixed-position tile grid with live subtitles,
-/// conditional Swarm tile, installed Plugin panel tiles, `Add a panel`, and the session list below.
 struct SessionWorkbenchView: View {
   let session: SessionModel
   let summary: PanelSummary
@@ -913,8 +921,6 @@ struct SessionWorkbenchView: View {
     .buttonStyle(PanelRowStyle())
   }
 }
-
-/// One tile in the 3-column Workbench grid (`wbt`).
 private struct WorkbenchTileButton<IconView: View, Subtitle: View>: View {
   let title: Text
   var dimmed = false
@@ -961,12 +967,6 @@ private struct WorkbenchTileButton<IconView: View, Subtitle: View>: View {
     .buttonStyle(.plain)
   }
 }
-
-// MARK: - Session Artifacts Pane with `This session` / `In this project` filter pills (`g6-workbench/artifacts.html`)
-
-/// Session-scoped Artifacts page pushed from Workbench / Session panel: adds `This session` and
-/// `In this project` filter pills with counts, defaulting to `In this project`, and marks cards
-/// written by this session with the `This session` tag.
 struct SessionArtifactsPane: View {
   enum Filter: Hashable {
     case session

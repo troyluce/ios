@@ -1,7 +1,20 @@
 import KettuKit
-import SwiftUI
 
 /// Where New session opens: anywhere, or in one host's project.
+import SwiftUI
+
+/// Top-level mode of New session: a single agent Session or a multi-step Workflow task.
+
+/// New session (v21 block-based layout):
+/// - Top segmented toggle: Session | Workflow
+/// - Compact inline fox + serif greeting
+/// - Pick up where you left off (horizontal cards across all paired computers)
+/// - Computer capsules (hidden with 1 computer; 2–4 inline; 5+ top 3 + "All N ›")
+/// - Project card (Project + Working directory) with inline explanation on computer switch
+/// - Agent grid (1 full width, 2–4 two-column, 5+ top 4 + "All N ›") with inline switch note
+/// - Streamlined composer with +, @ Mention, / Slash commands, Permission mode, Model · Effort, Send
+
+/// A computer row with unified connection wording (`Local network` / `Official relay · Region`) and live load.
 struct NewSessionTarget: Identifiable, Hashable {
   let id = UUID()
   var hostId: String?
@@ -18,20 +31,9 @@ struct NewSessionTarget: Identifiable, Hashable {
   static func == (a: NewSessionTarget, b: NewSessionTarget) -> Bool { a.id == b.id }
   func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
-
-/// Top-level mode of New session: a single agent Session or a multi-step Workflow task.
 enum NewSessionKind: Hashable {
   case session, workflow
 }
-
-/// New session (v21 block-based layout):
-/// - Top segmented toggle: Session | Workflow
-/// - Compact inline fox + serif greeting
-/// - Pick up where you left off (horizontal cards across all paired computers)
-/// - Computer capsules (hidden with 1 computer; 2–4 inline; 5+ top 3 + "All N ›")
-/// - Project card (Project + Working directory) with inline explanation on computer switch
-/// - Agent grid (1 full width, 2–4 two-column, 5+ top 4 + "All N ›") with inline switch note
-/// - Streamlined composer with +, @ Mention, / Slash commands, Permission mode, Model · Effort, Send
 struct NewSessionView: View {
   let target: NewSessionTarget
   /// Pushed on a stack, which gives it its bar and the way back; else it brings its own.
@@ -1437,7 +1439,6 @@ struct NewSessionView: View {
     }
   }
 }
-
 extension AppModel {
   /// Where the latest session the user started runs: its computer, project and agent, which New
   /// session starts from.
@@ -1448,8 +1449,6 @@ extension AppModel {
     return (host, summary.scratch ? nil : summary.projectPath, summary.agentId)
   }
 }
-
-/// A computer row with unified connection wording (`Local network` / `Official relay · Region`) and live load.
 struct HostMenuItem: View {
   let host: HostModel
   let selected: Bool

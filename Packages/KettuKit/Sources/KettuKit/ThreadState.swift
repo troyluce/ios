@@ -1,6 +1,35 @@
 import Foundation
+
 import os
 
+/// A session as it is shown: its view and the latest page of its thread.
+
+/// A batch is missing between the last one applied, `after`, and the next one that came, `seq`.
+
+/// A session's thread, kept as the host's JSON so patches merge exactly as they do on the
+/// desktop, with each entry also decoded for drawing.
+
+/// 流式命令输出在线程中保留的最大字符数（64 KiB 滑窗），与主机 `TOOL_OUTPUT_LIMIT` 一致。
+
+/// 按 64 KiB 滑窗截断命令输出文本，超长时仅保留末尾 `toolOutputLimit` 字符并在开头加 `…\n`。
+
+/// 裁剪单条 `entry.appendOutput` 合并后的增量文本，避免超长增量占用多余内存。
+
+/// 判断文本最后一个 Unicode 标量是否为 `\n`（兼容 `\r\n`，避免 Swift 将其合并为单个字素簇）。
+
+/// 去掉文本末尾单个 `\n` 标量（对应 JS `.replace(/\n$/, '')`）。
+
+/// 将命令输出包装成围栏代码块：找出正文每行开头（忽略行首空白）最长连续反引号数 `longest`（至少为 2），
+/// 用 `longest + 1` 个反引号包裹，并去掉正文末尾单个 `\n`。
+
+/// 从围栏代码块还原原始正文；若不匹配 `^(`{3,})\n...\n\1` 则原样返回。
+
+/// 从工具调用的内容块中提取最新 1–2 行纯文本尾行预览，供运行中折叠摘要展示。
+/// 自动剥离外层围栏与 ANSI 颜色控制序列，过滤纯空行并裁剪过长单行。
+
+/// 移除终端输出中常见的 ANSI CSI 转义序列，确保折叠摘要只显示干净纯文本。
+
+/// 合并相邻同条目的文本追加与工具输出追加，与主机刷出前的批合并逻辑保持一致。
 public enum Patch: Hashable, Sendable, Decodable {
   case entryAdd(JSONObject)
   case entryAppendText(id: String, text: String)
@@ -47,7 +76,6 @@ public enum Patch: Hashable, Sendable, Decodable {
     }
   }
 }
-
 public struct PatchBatch: Decodable, Sendable {
   public var sessionId: String
   public var seq: Int
@@ -59,8 +87,6 @@ public struct PatchBatch: Decodable, Sendable {
   /// The first seq the batch covers.
   public var first: Int { from ?? seq }
 }
-
-/// A session as it is shown: its view and the latest page of its thread.
 public struct SessionSnapshot: Decodable, Sendable {
   public var session: JSONObject
   public var entries: [JSONObject]
@@ -70,28 +96,20 @@ public struct SessionSnapshot: Decodable, Sendable {
   /// The latest plan when it lies before `entries`.
   public var plan: JSONObject?
 }
-
 public struct OlderPage: Decodable, Sendable {
   public var entries: [JSONObject]
   public var older: Int?
 }
-
 public struct UnknownEntryError: Error, Equatable {
   public let entryId: String
 }
-
 public struct PatchError: Error, Equatable {
   public let message: String
 }
-
-/// A batch is missing between the last one applied, `after`, and the next one that came, `seq`.
 public struct PatchGap: Error, Equatable {
   public let after: Int
   public let seq: Int
 }
-
-/// A session's thread, kept as the host's JSON so patches merge exactly as they do on the
-/// desktop, with each entry also decoded for drawing.
 public struct ThreadState: Sendable {
   public private(set) var sessionJSON: JSONObject
   public private(set) var session: SessionView
@@ -381,37 +399,24 @@ public struct ThreadState: Sendable {
     return updated
   }
 }
-
-/// 流式命令输出在线程中保留的最大字符数（64 KiB 滑窗），与主机 `TOOL_OUTPUT_LIMIT` 一致。
 public let toolOutputLimit = 64 * 1024
-
-/// 按 64 KiB 滑窗截断命令输出文本，超长时仅保留末尾 `toolOutputLimit` 字符并在开头加 `…\n`。
 public func cutToolOutput(_ text: String) -> String {
   if text.count > toolOutputLimit {
     return "…\n" + String(text.suffix(toolOutputLimit))
   }
   return text
 }
-
-/// 裁剪单条 `entry.appendOutput` 合并后的增量文本，避免超长增量占用多余内存。
 public func trimToolOutputDelta(_ text: String) -> String {
   let cap = toolOutputLimit + 1
   return text.count > cap ? String(text.suffix(cap)) : text
 }
-
-/// 判断文本最后一个 Unicode 标量是否为 `\n`（兼容 `\r\n`，避免 Swift 将其合并为单个字素簇）。
 private func endsWithNewline(_ text: String) -> Bool {
   text.unicodeScalars.last == "\n"
 }
-
-/// 去掉文本末尾单个 `\n` 标量（对应 JS `.replace(/\n$/, '')`）。
 private func droppingSingleTrailingNewline(_ text: String) -> String {
   guard text.unicodeScalars.last == "\n" else { return text }
   return String(text.unicodeScalars.dropLast())
 }
-
-/// 将命令输出包装成围栏代码块：找出正文每行开头（忽略行首空白）最长连续反引号数 `longest`（至少为 2），
-/// 用 `longest + 1` 个反引号包裹，并去掉正文末尾单个 `\n`。
 public func fenceToolOutput(_ text: String) -> String {
   var longest = 2
   var atLineStart = true
@@ -448,8 +453,6 @@ public func fenceToolOutput(_ text: String) -> String {
   let fence = String(repeating: "`", count: longest + 1)
   return "\(fence)\n\(droppingSingleTrailingNewline(text))\n\(fence)"
 }
-
-/// 从围栏代码块还原原始正文；若不匹配 `^(`{3,})\n...\n\1` 则原样返回。
 public func unwrapFencedOutput(_ markdown: String) -> String {
   let scalars = markdown.unicodeScalars
   var cursor = scalars.startIndex
@@ -472,9 +475,6 @@ public func unwrapFencedOutput(_ markdown: String) -> String {
   guard scalars[bodyEnd] == "\n", bodyEnd >= bodyStart else { return markdown }
   return String(scalars[bodyStart..<bodyEnd])
 }
-
-/// 从工具调用的内容块中提取最新 1–2 行纯文本尾行预览，供运行中折叠摘要展示。
-/// 自动剥离外层围栏与 ANSI 颜色控制序列，过滤纯空行并裁剪过长单行。
 public func toolOutputTailPreview(
   from content: [ToolContent], maxLines: Int = 2, maxCharsPerLine: Int = 140
 ) -> [String] {
@@ -504,8 +504,6 @@ public func toolOutputTailPreview(
   }
   return preview.reversed()
 }
-
-/// 移除终端输出中常见的 ANSI CSI 转义序列，确保折叠摘要只显示干净纯文本。
 private func stripANSIControlSequences(_ text: String) -> String {
   guard text.unicodeScalars.contains("\u{1B}") else { return text }
   var out = String.UnicodeScalarView()
@@ -532,8 +530,6 @@ private func stripANSIControlSequences(_ text: String) -> String {
   }
   return String(out)
 }
-
-/// 合并相邻同条目的文本追加与工具输出追加，与主机刷出前的批合并逻辑保持一致。
 public func coalesce(_ patches: [Patch]) -> [Patch] {
   var out: [Patch] = []
   for patch in patches {

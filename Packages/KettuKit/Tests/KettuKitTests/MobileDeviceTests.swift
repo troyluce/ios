@@ -1,13 +1,17 @@
 import CoreMedia
+
 import Foundation
-import os
+
 import Testing
 
-@testable import KettuKit
+import os
 
 // The device host's events and requests as the channel carries them, and its streams' records and
 // access units as VideoToolbox's encoders write them: 64x48 frames, the key one led by an SEI.
 
+@testable import KettuKit
+
+/// The host serves a device only to the session holding it, so every call after open names it.
 private let avcC = Data(base64Encoded: "AWQAC//hAAwnZAALrFaDDeBBhlABAAQo7jyw/fj4AA==")!
 private let h264Key = Data(
   base64Encoded:
@@ -21,14 +25,12 @@ private let hevcDelta = Data(
   base64Encoded:
     "AAAARgIB0AGsQiNP6+8Soo4lAab7KziQR+owejXuMSRvM/bucdRS5WMspbWbj0EMWQZrdqobAmkmQ13akCYj5spbTiEKSwAApoA="
 )!
-
 private let simulator: JSONValue = [
   "id": "ios-sim:1A2B", "platform": "ios", "kind": "simulator", "name": "iPhone 17 Pro", "osVersion": "26.5",
   "model": nil, "state": "booted", "connection": nil, "sessionId": "s1",
   "operator": ["sessionId": "s1", "agentName": "Claude Code", "user": false],
   "problems": ["apple-silicon-required", "a-problem-from-later"], "input": true,
 ]
-
 @Suite struct MobileDeviceEvents {
   @Test func readsTheListAndLeavesOutADeviceItCannotRead() throws {
     let phone: JSONValue = [
@@ -157,7 +159,6 @@ private let simulator: JSONValue = [
     #expect(MobileDeviceFlow.textPieces("\u{0}") == [])
   }
 }
-
 @Suite struct MobileDeviceFlowControl {
   @Test func acknowledgesTheLatestFrameOnce() {
     var acks = MobileDeviceAcks()
@@ -205,7 +206,6 @@ private let simulator: JSONValue = [
     #expect(queue.isEmpty)
   }
 }
-
 @Suite struct MobileDeviceVideo {
   @Test func readsTheCodecFromWebCodecsStrings() {
     #expect(MobileDeviceCodec(webCodecs: "avc1.640033") == .h264)
@@ -264,7 +264,6 @@ private let simulator: JSONValue = [
     }
   }
 }
-
 private final class DeviceCallChannel: HostChannel {
   private let result: JSONValue
   private let asked = OSAllocatedUnfairLock<[(String, JSONValue)]>(uncheckedState: [])
@@ -282,7 +281,6 @@ private final class DeviceCallChannel: HostChannel {
 
   func messages() -> AsyncStream<ChannelMessage> { AsyncStream { $0.finish() } }
 }
-
 @Suite struct MobileDeviceScreenshots {
   @Test func readsTheScreenshotsBase64PNG() async throws {
     let png = Data([0x89, 0x50, 0x4E, 0x47])
@@ -298,8 +296,6 @@ private final class DeviceCallChannel: HostChannel {
     await #expect(throws: HostRequestError.self) { try await client.screenshot("ios-sim:1A2B", sessionId: "s1") }
   }
 }
-
-/// The host serves a device only to the session holding it, so every call after open names it.
 @Suite struct MobileDeviceSessionCalls {
   @Test func namesTheSessionOnEveryCallOnAHeldDevice() async throws {
     let channel = DeviceCallChannel()

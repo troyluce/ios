@@ -1,9 +1,14 @@
 import KettuKit
-import SwiftUI
 
 /// One account's plan limits: its windows as large rings around the agent's mark beside each
 /// one's share, then a row per window with its bar and when it resets, the rate-limit resets it
 /// holds, what happens at 100%, the computers it is used on, and its own usage.
+import SwiftUI
+
+/// A window's row on an account's page: its name and share, its bar, and when it resets; a window
+/// that counts only one model hangs under the window it narrows.
+
+/// A card of plain rows with a hairline between them.
 struct UsageAccountPage: View {
   let host: HostModel
   let cardId: String
@@ -354,9 +359,6 @@ struct UsageAccountPage: View {
     failed = true
   }
 }
-
-/// A window's row on an account's page: its name and share, its bar, and when it resets; a window
-/// that counts only one model hangs under the window it narrows.
 private struct WindowRow: View {
   let window: CardWindow
   let now: Double
@@ -410,8 +412,6 @@ private struct WindowRow: View {
     .accessibilityElement(children: .combine)
   }
 }
-
-/// A card of plain rows with a hairline between them.
 private struct OptionListCard<Content: View>: View {
   @ViewBuilder var content: Content
 

@@ -1,9 +1,10 @@
 import Foundation
-import os
 
 /// Lightweight, non-sensitive diagnostic ring buffer persisted in the App Group container so
 /// widget and notification extensions can report push-opening failure reasons (without logging any
 /// keys, tokens, host identifiers, or notification payloads) for inclusion in phone problem reports.
+import os
+
 public struct PushDiagnostics: Codable, Hashable, Sendable {
   public struct Entry: Codable, Hashable, Sendable {
     public var at: Date
@@ -86,7 +87,6 @@ public struct PushDiagnostics: Codable, Hashable, Sendable {
     }
   }
 }
-
 extension AppGroupFile {
   /// Non-sensitive push opener diagnostics shared between extensions and the main app.
   public static func pushDiagnostics(in folder: URL) -> Self where Value == PushDiagnostics {

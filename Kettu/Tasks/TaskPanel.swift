@@ -1,8 +1,11 @@
 import KettuKit
-import SwiftUI
 
 /// What a task's panel button opens: its worktree's files and changes, and the documents its steps
 /// handed in.
+import SwiftUI
+
+/// The page a task's panel item pushes: the session panel's own pages in the task's worktree,
+/// through the session of its step at work, or the list of documents.
 enum TaskPanel: String, Identifiable, CaseIterable, Hashable {
   case files, changes, documents
 
@@ -33,9 +36,6 @@ enum TaskPanel: String, Identifiable, CaseIterable, Hashable {
     }
   }
 }
-
-/// The page a task's panel item pushes: the session panel's own pages in the task's worktree,
-/// through the session of its step at work, or the list of documents.
 struct TaskPanelPage: View {
   let panel: TaskPanel
   let model: TaskPageModel

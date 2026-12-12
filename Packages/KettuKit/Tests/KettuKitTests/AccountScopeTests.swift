@@ -1,16 +1,27 @@
 import Foundation
-import os
+
 import Testing
 
-@testable import KettuKit
+import os
 
 /// How often a test's channel dialed the host.
+@testable import KettuKit
+
+/// The account this device is signed in to, as a test changes it.
+
+/// The account in the hello and the welcome, and a host of another account, as
+/// `src/shared/remote/protocol.ts` and `src/remote-host/server.ts` handle them.
+
+/// Every computer of the account once, with its state, as each client lists them.
+
+/// A same-account request and a joined device as every device of the host hears of them
+/// (`src/shared/remote/host-admin.ts`), and the group of computers one code connects.
+
+/// Answers each request with the next of its results, as JSON text.
 private final class Dials: Sendable {
   let count = OSAllocatedUnfairLock(uncheckedState: 0)
   var value: Int { count.withLockUnchecked { $0 } }
 }
-
-/// The account this device is signed in to, as a test changes it.
 private final class SignedIn: Sendable {
   let value: OSAllocatedUnfairLock<String?>
   init(_ account: String?) { value = OSAllocatedUnfairLock(uncheckedState: account) }
@@ -18,7 +29,6 @@ private final class SignedIn: Sendable {
   var now: String? { value.withLockUnchecked { $0 } }
   var read: @Sendable () -> String? { { [self] in self.now } }
 }
-
 extension Setup {
   fileprivate func channel(account: SignedIn, known: KnownHost? = nil, dials: Dials? = nil) -> RemoteChannel {
     let (host, device) = (host, device)
@@ -32,9 +42,6 @@ extension Setup {
       })
   }
 }
-
-/// The account in the hello and the welcome, and a host of another account, as
-/// `src/shared/remote/protocol.ts` and `src/remote-host/server.ts` handle them.
 @Suite struct AccountInHelloAndWelcome {
   @Test func namesTheSignedInAccountInTheHelloAndNoneWhileSignedOut() {
     let signedIn = helloMessage(ClientInfo(version: "1.0.0", platform: "ios", account: "acct_7f3a"))
@@ -177,8 +184,6 @@ extension Setup {
     await channel.stop()
   }
 }
-
-/// Every computer of the account once, with its state, as each client lists them.
 @Suite struct AccountComputerList {
   private static let now = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -289,9 +294,6 @@ extension Setup {
     #expect(rows[0].client?.id == "fam-legacy")
   }
 }
-
-/// A same-account request and a joined device as every device of the host hears of them
-/// (`src/shared/remote/host-admin.ts`), and the group of computers one code connects.
 @Suite struct SameAccountRequests {
   private static let device: JSONValue = [
     "name": "Sam's iPad", "model": "iPad", "kind": "ios", "platform": "iPadOS 26.1", "known": false,
@@ -483,8 +485,6 @@ extension Setup {
     #expect(AccountPairing.failure("other_account") == .otherAccount)
   }
 }
-
-/// Answers each request with the next of its results, as JSON text.
 private final class Answering: HostChannel {
   let asked = OSAllocatedUnfairLock<[(String, JSONValue)]>(uncheckedState: [])
   private let results: OSAllocatedUnfairLock<[String]>

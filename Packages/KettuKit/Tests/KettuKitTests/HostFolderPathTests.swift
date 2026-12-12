@@ -1,6 +1,8 @@
 import Foundation
-import os
+
 import Testing
+
+import os
 
 @testable import KettuKit
 
@@ -31,7 +33,6 @@ private final class DrivesStubChannel: HostChannel, Sendable {
     AsyncStream { $0.finish() }
   }
 }
-
 @Suite struct HostFolderPathTests {
   @Test func detectsPlatformFromSystemAndFallbackPath() {
     #expect(HostFolderPlatform.detect(system: "macOS 26.1 (arm64)") == .macOS)

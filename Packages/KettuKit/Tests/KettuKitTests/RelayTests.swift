@@ -1,10 +1,28 @@
 import Foundation
-import os
+
 import Testing
 
-@testable import KettuKit
+import os
 
 /// The hosts' relay vectors, copied by tools/channel-fixtures/generate.mjs.
+@testable import KettuKit
+
+// MARK: A relay in the same process
+
+/// A relay the host's owner runs at an address, and the pin of its certificate.
+
+/// Relays in the same process, as the hosts' `fake-relay.ts`: each joins a device signed in to a
+/// host's account to that host, a `TestHost` behind it, and refuses the rest with the relay's
+/// close codes.
+
+// MARK: Channels through the relay
+
+/// A host on the relay as the channel tests reach it: its relay id, the relays, and the account
+/// token the device holds.
+
+/// A channel to a host on the relay that keeps device sessions, connected through the relay alone
+/// while the host's direct address does not answer. The relay is slower, as a path through one is.
+
 struct RelayVectors: Decodable {
   struct Key: Decodable {
     var publicKey: String
@@ -44,13 +62,11 @@ struct RelayVectors: Decodable {
 
   static let file: RelayVectors? = try? JSONDecoder().decode(RelayVectors.self, from: resource("relay-vectors"))
 }
-
 private func base64URLDecoded(_ text: String) -> Data? {
   var base64 = text.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
   base64 += String(repeating: "=", count: (4 - base64.count % 4) % 4)
   return Data(base64Encoded: base64)
 }
-
 @Suite struct RelayProtocol {
   @Test func readsTheVectors() throws {
     let file = try #require(RelayVectors.file)
@@ -164,7 +180,6 @@ private func base64URLDecoded(_ text: String) -> Data? {
     #expect(Welcome(json: .object(named))?.relay == HostRelay(id: file.key.id, urls: []))
   }
 }
-
 @Suite struct OwnRelays {
   @Test func connectsWithNoTokenAsTheRelayReads() throws {
     let file = try #require(RelayVectors.file)
@@ -230,18 +245,10 @@ private func base64URLDecoded(_ text: String) -> Data? {
     #expect(OwnRelay.problem("relay.example.com") == .address)
   }
 }
-
-// MARK: A relay in the same process
-
 let mainRelay = "https://relay.kettu.test"
 let regionRelay = "https://hk.relay.kettu.test"
-/// A relay the host's owner runs at an address, and the pin of its certificate.
 let ownRelay = "https://203.0.113.7:7443"
 let ownPin = "AAcOFRwjKjE4P0ZNVFtiaXB3foWMk5qhqK-2vcTL0tk"
-
-/// Relays in the same process, as the hosts' `fake-relay.ts`: each joins a device signed in to a
-/// host's account to that host, a `TestHost` behind it, and refuses the rest with the relay's
-/// close codes.
 final class FakeRelays: Sendable {
   enum Mode: Sendable {
     case up
@@ -284,7 +291,9 @@ final class FakeRelays: Sendable {
   func own(_ origin: String) { state.withLockUnchecked { _ = $0.own.insert(origin) } }
   var connects: [(origin: String, token: String?)] { state.withLockUnchecked { $0.connects } }
   /// Takes `token` as a device of `account`, as a relay token.
-  func accept(_ token: String, account: String = "account-a") { state.withLockUnchecked { $0.accounts[token] = account } }
+  func accept(_ token: String, account: String = "account-a") {
+    state.withLockUnchecked { $0.accounts[token] = account }
+  }
   /// Rejects `token` with close code 4401 (unauthorized).
   func rejectUnauthorized(_ token: String) { state.withLockUnchecked { _ = $0.unauthorizedTokens.insert(token) } }
 
@@ -323,7 +332,6 @@ final class FakeRelays: Sendable {
     }
   }
 }
-
 final class FakeRelaySocket: RelaySocket {
   private struct State {
     var inbox: [RelaySocketMessage] = []
@@ -436,9 +444,7 @@ final class FakeRelaySocket: RelaySocket {
     waiting?.resume(throwing: RelaySocketClosed(code: code))
   }
 }
-
 private let relayId = Relay.hostId(publicKey: Data(repeating: 1, count: 32))
-
 private func dial(
   _ relays: FakeRelays, token: String = "token-a", stagger: Duration = .seconds(2), timeout: Duration = .seconds(3)
 ) async throws -> RelayDialResult {
@@ -447,7 +453,6 @@ private func dial(
     timeout: timeout, stagger: stagger,
     open: relays.open)
 }
-
 @Suite struct RelayDials {
   @Test func joinsThroughTheFirstRelay() async throws {
     let relays = FakeRelays()
@@ -555,11 +560,6 @@ private func dial(
     }
   }
 }
-
-// MARK: Channels through the relay
-
-/// A host on the relay as the channel tests reach it: its relay id, the relays, and the account
-/// token the device holds.
 private final class RelaySetup: Sendable {
   let base: Setup
   let relays = FakeRelays()
@@ -610,7 +610,6 @@ private final class RelaySetup: Sendable {
       })
   }
 }
-
 @Suite struct RelayChannels {
   @Test func reachesAHostThroughTheRelayWhileSignedIn() async throws {
     let setup = await RelaySetup()
@@ -847,9 +846,6 @@ private final class RelaySetup: Sendable {
     #expect(RelayOwnMessage(json: ownMsgJSON, main: mainRelay, officialOrigins: official) == nil)
   }
 }
-
-/// A channel to a host on the relay that keeps device sessions, connected through the relay alone
-/// while the host's direct address does not answer. The relay is slower, as a path through one is.
 private struct MoveSetup: Sendable {
   static let loopback = DirectAddress(host: "127.0.0.1", port: 47123)
   static let relayed = HostReach.relay(origin: mainRelay, region: nil, own: false)
@@ -882,7 +878,6 @@ private struct MoveSetup: Sendable {
 
   func direct(_ up: Bool) { setup.directUp.withLockUnchecked { $0 = up } }
 }
-
 @Suite struct DirectMoves {
   @Test func movesTheSessionToADirectConnectionAndBackToTheRelayWhenItDrops() async throws {
     let t = try await MoveSetup.onTheRelay()
@@ -1005,7 +1000,6 @@ private struct MoveSetup: Sendable {
     await t.channel.stop()
   }
 }
-
 @Suite struct RelayTurnedOff {
   @Test func endsTheSessionOnTheRelayAndReachesTheHostDirectly() async throws {
     let t = try await MoveSetup.onTheRelay()
@@ -1037,7 +1031,6 @@ private struct MoveSetup: Sendable {
     await t.channel.stop()
   }
 }
-
 @Suite struct StandbyMoves {
   @Test func keepsTheRelayAsStandbyAndPromotesItWhenTheDirectPathDrops() async throws {
     let t = try await MoveSetup.onTheRelay(standby: true)
@@ -1125,7 +1118,6 @@ private struct MoveSetup: Sendable {
     await t.channel.stop()
   }
 }
-
 @Suite struct RelayPairings {
   private func pairing(_ setup: RelaySetup, code: PairingCode, timing: RemoteChannel.Timing = fastTiming)
     -> RemoteChannel
@@ -1307,7 +1299,6 @@ private struct MoveSetup: Sendable {
     await channel.stop()
   }
 }
-
 @Suite struct RelayStabilityAndKeepalive {
   @Test func verifiesDefaultDirectAndRelayKeepaliveTimings() {
     let timing = RemoteChannel.Timing()
@@ -1445,7 +1436,6 @@ private struct MoveSetup: Sendable {
     await channel.stop()
   }
 }
-
 extension TestHost {
   func useRelay(_ relay: HostRelay?) { self.relay = relay }
   /// The direct addresses its welcomes list.

@@ -1,7 +1,8 @@
 import CoreText
+
 import KettuHighlight
+
 import KettuKit
-import SwiftUI
 
 /// The agent's Markdown in the system font, drawn natively from Foundation's parse: block
 /// structure from each run's presentation intent, inline styles from the attributed runs, and
@@ -9,6 +10,20 @@ import SwiftUI
 /// code is a pale fox orange, links and file references read as links with their site's or file's
 /// icon, a pull request or an issue is a reference with its state's icon, tables are tables and a
 /// task list item has its box.
+import SwiftUI
+
+/// A task list item's box, checked or not as the agent wrote it and never something to tap: the
+/// desktop's, accent blue with a white check when done.
+
+/// A sunken frameless code block: quiet header only when titled or multi-line (> 3 lines),
+/// automatic folding past 20 lines with a soft fade and toggle pill, and 12.5-point mono
+/// highlighted by Tree-sitter with sideways scroll.
+
+/// Draws a sent message's chips behind its text.
+
+/// Text selection on, or left to the views around.
+
+/// GitHub Alert 在 iOS 端的图标、语义色与本地化标题（与桌面端 `alert.tsx` / `globals.css` 1:1 对齐）。
 struct MarkdownText: View {
   let markdown: String
   /// Nil draws the reply's own type: 16 points at the desktop's line height.
@@ -782,9 +797,6 @@ struct MarkdownText: View {
     return parts
   }
 }
-
-/// A task list item's box, checked or not as the agent wrote it and never something to tap: the
-/// desktop's, accent blue with a white check when done.
 private struct TaskBox: View {
   static let side: CGFloat = 16
   let done: Bool
@@ -846,10 +858,6 @@ private struct TaskBox: View {
     return NSAttributedString(attachment: attachment)
   }
 }
-
-/// A sunken frameless code block: quiet header only when titled or multi-line (> 3 lines),
-/// automatic folding past 20 lines with a soft fade and toggle pill, and 12.5-point mono
-/// highlighted by Tree-sitter with sideways scroll.
 struct CodeBlockView: View {
   let code: String
   let fence: CodeFence
@@ -1096,7 +1104,6 @@ struct CodeBlockView: View {
     highlighted.removeAllObjects()
   }
 }
-
 nonisolated struct MarkdownBlock: Identifiable, Sendable {
   enum Kind: Equatable, Sendable {
     case paragraph
@@ -1524,8 +1531,6 @@ nonisolated struct MarkdownBlock: Identifiable, Sendable {
     return text
   }
 }
-
-/// Draws a sent message's chips behind its text.
 private struct ChipsDrawn: ViewModifier {
   let on: Bool
 
@@ -1533,8 +1538,6 @@ private struct ChipsDrawn: ViewModifier {
     if #available(iOS 18.0, *), on { content.textRenderer(ChipRenderer()) } else { content }
   }
 }
-
-/// Text selection on, or left to the views around.
 private struct TextSelection: ViewModifier {
   let enabled: Bool
 
@@ -1542,8 +1545,6 @@ private struct TextSelection: ViewModifier {
     if enabled { content.textSelection(.enabled) } else { content }
   }
 }
-
-/// GitHub Alert 在 iOS 端的图标、语义色与本地化标题（与桌面端 `alert.tsx` / `globals.css` 1:1 对齐）。
 private extension MarkdownAlertKind {
   var icon: ImageResource {
     switch self {

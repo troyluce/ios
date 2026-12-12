@@ -1,14 +1,16 @@
 import Foundation
-import os
+
 import Testing
 
-@testable import KettuKit
+import os
 
 // The session calls and view fields the 2026-11 screens use, as the agent host validates the
 // requests (`src/agent-host/validate.ts`) and `src/shared/agent-host.ts`, `src/shared/thread.ts`,
 // `src/shared/output-speed.ts` and `src/shared/model-requests.ts` shape what it sends.
 
 /// Answers each method with a fixed result, or throws its error, and records what was asked.
+@testable import KettuKit
+
 final class CallRecorder: HostChannel {
   private let results: [String: JSONValue]
   private let errors: [String: HostRequestError]
@@ -30,14 +32,12 @@ final class CallRecorder: HostChannel {
 
   func messages() -> AsyncStream<ChannelMessage> { AsyncStream { $0.finish() } }
 }
-
 private let session: JSONObject = [
   "id": "s1", "agentId": "claude-code", "projectPath": "/p", "acpSessionId": "acp-1", "status": "running",
   "title": nil, "config": [], "commands": [], "usage": nil, "error": nil, "turnStartedAt": 1_000,
   "turnStartUsed": nil, "createdAt": 1, "updatedAt": 1, "parentId": nil, "origin": "user", "subagent": nil,
   "routine": nil, "queue": [], "queuePaused": false,
 ]
-
 @Suite struct SessionViewFields {
   @Test func readsSpeedLastRequestAndHeldOutside() throws {
     var json = session
@@ -139,7 +139,6 @@ private let session: JSONObject = [
     #expect(queue[4].from?.report == false)
   }
 }
-
 @Suite struct SideChatCalls {
   @Test func asksWithAQuoteAndAnAgent() async throws {
     let channel = CallRecorder()
@@ -181,7 +180,6 @@ private let session: JSONObject = [
     }
   }
 }
-
 @Suite struct SearchCalls {
   @Test func searchesConversationsWhileTheIndexBuilds() async throws {
     let channel = CallRecorder([
@@ -227,7 +225,6 @@ private let session: JSONObject = [
     #expect(titles == [OutlineTitle(pos: 3, title: "Set up the export")])
   }
 }
-
 @Suite struct SessionWorkCalls {
   @Test func archivesOnlyTheSessionWhenAsked() async throws {
     let channel = CallRecorder()
@@ -287,7 +284,6 @@ private let session: JSONObject = [
     #expect(estimates == nil)
   }
 }
-
 @Suite struct ModelRequestCalls {
   private let page: JSONValue = [
     "source": "claude",
@@ -358,7 +354,6 @@ private let session: JSONObject = [
     #expect(try await HostClient(channel: CallRecorder()).modelRequests("s1") == nil)
   }
 }
-
 @Suite struct HomeSummaryFields {
   private let summary: JSONObject = [
     "id": "s1", "agentId": "claude-code", "projectPath": "/p", "scratch": false, "title": "T", "status": "ready",

@@ -1,9 +1,25 @@
 import KettuKit
-import SwiftUI
 
 /// The panel's Requests: every request the session made to its model, by turn, read from the
 /// agent's own record. The totals and the system prompt come first; a row opens what it sent and
 /// received, its tokens and its raw records. Earlier turns load as the list is scrolled up.
+import SwiftUI
+
+/// The columns of the requests table: the time, what it did, input, output, the share cached and
+/// how long it took.
+
+/// What a request did in one line: the icon of its main action, the words of its first tool
+/// call or else its reply or thinking, and how many more calls it made.
+
+/// An opened request: its model and parameters, its tokens as a bar, what it sent and received,
+/// and its raw records with Show in full and Copy JSON.
+
+/// A line of what a request sent or received: its kind's icon, what it is, a preview and its size.
+
+/// What every request starts with: the system prompt's blocks and the tools by group.
+
+/// The raw records as indented JSON: keys sorted, and a string folded by the host written as how
+/// much it holds.
 struct RequestsPage: View {
   let session: SessionModel
   @State private var overview: ModelRequestsOverview?
@@ -357,9 +373,6 @@ struct RequestsPage: View {
     return Elapsed.text((end - start) / 1000)
   }
 }
-
-/// The columns of the requests table: the time, what it did, input, output, the share cached and
-/// how long it took.
 private struct RequestColumns<Time: View, What: View, Input: View, Output: View, Cached: View, Took: View>: View {
   let time: Time
   let what: What
@@ -383,9 +396,6 @@ private struct RequestColumns<Time: View, What: View, Input: View, Output: View,
     .padding(.horizontal, 20)
   }
 }
-
-/// What a request did in one line: the icon of its main action, the words of its first tool
-/// call or else its reply or thinking, and how many more calls it made.
 private struct RequestAction: View {
   let request: ModelRequest
 
@@ -435,9 +445,6 @@ private struct RequestAction: View {
     }
   }
 }
-
-/// An opened request: its model and parameters, its tokens as a bar, what it sent and received,
-/// and its raw records with Show in full and Copy JSON.
 private struct RequestDetail: View {
   let session: SessionModel
   let request: ModelRequest
@@ -635,8 +642,6 @@ private struct RequestDetail: View {
     }
   }
 }
-
-/// A line of what a request sent or received: its kind's icon, what it is, a preview and its size.
 private struct PartLine: View {
   let part: ModelRequest.Part
 
@@ -681,8 +686,6 @@ private struct PartLine: View {
     }
   }
 }
-
-/// What every request starts with: the system prompt's blocks and the tools by group.
 private struct RequestsSystemPage: View {
   let system: RequestsSystem
   let source: RequestsSource
@@ -730,9 +733,6 @@ private struct RequestsSystemPage: View {
     .panelPage(Text("System prompt and tools"), subtitle: RequestsPage.sourceName(source))
   }
 }
-
-/// The raw records as indented JSON: keys sorted, and a string folded by the host written as how
-/// much it holds.
 enum RawJSON {
   static func text(_ records: [JSONValue]) -> String {
     write(.array(records), indent: 0)

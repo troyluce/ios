@@ -1,11 +1,26 @@
 import KettuKit
-import SwiftUI
 
 /// The document a round of a task handed in, read and reviewed over the task's page: the words
 /// commented on marked with their comment's number and its card under them, the version compared
 /// with the one before, and while it waits for the person's review, Send back and Approve on a
 /// glass bar with the comments that go back and an optional note. A handed-in page that is not a
 /// document opens in the artifact viewer, with the same bar.
+import SwiftUI
+
+/// The document as the review reads it: its title and byline, then its blocks, each commented
+/// passage marked in blue with its comment's number, and the comment's card under its block;
+/// comments on what the text no longer has close the page.
+
+/// A comment thread under the passage it was left on: who wrote each comment, when, and what.
+
+/// Send back and Approve on a glass bar over the document, with what goes back with a send back
+/// and an optional note above it.
+
+/// The handed-in version against the one before, line by line.
+
+/// Comments sheet for task documents (`g7-flow`): hides the `"Send to"` footer while the document is
+/// actively under review (since comments automatically go back on Send back), and fixes singular
+/// `"Send 1 open comment to"` copy when sending outside review.
 struct TaskDocumentScreen: View {
   @State private var model: TaskPageModel
   @State private var artifact: ArtifactViewerModel?
@@ -156,7 +171,6 @@ struct TaskDocumentScreen: View {
     }
   }
 }
-
 enum TaskDocumentText {
   /// A document's Markdown at a version; nil when the version is a page and not a document.
   static func markdown(_ files: ArtifactSchemeHandler, _ version: Int) async throws -> String? {
@@ -165,10 +179,6 @@ enum TaskDocumentText {
     return String(decoding: try await files.file(version, path: ArtifactTypeName.document.entry), as: UTF8.self)
   }
 }
-
-/// The document as the review reads it: its title and byline, then its blocks, each commented
-/// passage marked in blue with its comment's number, and the comment's card under its block;
-/// comments on what the text no longer has close the page.
 private struct TaskDocumentBody: View {
   let markdown: String
   let title: String
@@ -309,8 +319,6 @@ private struct TaskDocumentBody: View {
     text.insert(gap, at: range.upperBound)
   }
 }
-
-/// A comment thread under the passage it was left on: who wrote each comment, when, and what.
 private struct TaskCommentCard: View {
   let number: Int
   let thread: CommentThread
@@ -358,9 +366,6 @@ private struct TaskCommentCard: View {
     }
   }
 }
-
-/// Send back and Approve on a glass bar over the document, with what goes back with a send back
-/// and an optional note above it.
 private struct TaskReviewBar: View {
   let view: TaskView
   let round: RoundView
@@ -467,8 +472,6 @@ private struct TaskReviewBar: View {
     }
   }
 }
-
-/// The handed-in version against the one before, line by line.
 private struct TaskDocumentCompare: View {
   let files: ArtifactSchemeHandler
   let document: HandedDocument
@@ -542,10 +545,6 @@ private struct TaskDocumentCompare: View {
           ? Text("Added: \(line.text)") : line.kind == .removed ? Text("Removed: \(line.text)") : Text(line.text))
   }
 }
-
-/// Comments sheet for task documents (`g7-flow`): hides the `"Send to"` footer while the document is
-/// actively under review (since comments automatically go back on Send back), and fixes singular
-/// `"Send 1 open comment to"` copy when sending outside review.
 private struct TaskCommentsSheet: View {
   let model: ArtifactViewerModel
   let page: CommentAnchor.Page?

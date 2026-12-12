@@ -1,12 +1,18 @@
 import CryptoKit
+
 import Foundation
+
 import Security
-import os
+
 import Testing
 
-@testable import KettuKit
+import os
 
 /// The region list, channel, report and relay token vectors of the hosts' `relay-vectors.json`.
+@testable import KettuKit
+
+/// A main relay and its regions in the same process, as the service reaches them.
+
 struct RegionVectors: Decodable {
   struct Key: Decodable {
     var id: String
@@ -67,7 +73,6 @@ struct RegionVectors: Decodable {
   var keys: [String: String] { [regions.key.id: regions.key.publicKey] }
   var signed: SignedRegionList { SignedRegionList(json: regions.signed)! }
 }
-
 @Suite struct RegionLists {
   @Test func verifiesTheSignedList() throws {
     let file = try #require(RegionVectors.file)
@@ -143,22 +148,22 @@ struct RegionVectors: Decodable {
   @Test func parsesOptionalPenaltyMsAndRejectsInvalidValues() throws {
     let raw = """
       {
-        "v": 1,
-        "serial": 10,
-        "issuedAt": 1000,
-        "regions": [
-          { "id": "default-zero", "name": "Default", "url": "https://a.relay.kettu.sh", "state": "active" },
-          { "id": "zero", "name": "Zero", "url": "https://b.relay.kettu.sh", "state": "active", "penaltyMs": 0 },
-          { "id": "loaded", "name": "Loaded", "url": "https://c.relay.kettu.sh", "state": "active", "penaltyMs": 250 },
-          { "id": "max", "name": "Max", "url": "https://d.relay.kettu.sh", "state": "active", "penaltyMs": 60000 },
-          { "id": "neg", "name": "Neg", "url": "https://e.relay.kettu.sh", "state": "active", "penaltyMs": -1 },
-          { "id": "too-big", "name": "TooBig", "url": "https://f.relay.kettu.sh", "state": "active", "penaltyMs": 60001 },
-          { "id": "float", "name": "Float", "url": "https://g.relay.kettu.sh", "state": "active", "penaltyMs": 12.5 },
-          { "id": "str", "name": "Str", "url": "https://h.relay.kettu.sh", "state": "active", "penaltyMs": "100" },
-          { "id": "null-pen", "name": "Null", "url": "https://i.relay.kettu.sh", "state": "active", "penaltyMs": null },
-          { "id": "bool-pen", "name": "Bool", "url": "https://j.relay.kettu.sh", "state": "active", "penaltyMs": true }
-        ]
-      }
+  "v": 1,
+  "serial": 10,
+  "issuedAt": 1000,
+  "regions": [
+    { "id": "default-zero", "name": "Default", "url": "https://a.relay.kettu.sh", "state": "active" },
+    { "id": "zero", "name": "Zero", "url": "https://b.relay.kettu.sh", "state": "active", "penaltyMs": 0 },
+    { "id": "loaded", "name": "Loaded", "url": "https://c.relay.kettu.sh", "state": "active", "penaltyMs": 250 },
+    { "id": "max", "name": "Max", "url": "https://d.relay.kettu.sh", "state": "active", "penaltyMs": 60000 },
+    { "id": "neg", "name": "Neg", "url": "https://e.relay.kettu.sh", "state": "active", "penaltyMs": -1 },
+    { "id": "too-big", "name": "TooBig", "url": "https://f.relay.kettu.sh", "state": "active", "penaltyMs": 60001 },
+    { "id": "float", "name": "Float", "url": "https://g.relay.kettu.sh", "state": "active", "penaltyMs": 12.5 },
+    { "id": "str", "name": "Str", "url": "https://h.relay.kettu.sh", "state": "active", "penaltyMs": "100" },
+    { "id": "null-pen", "name": "Null", "url": "https://i.relay.kettu.sh", "state": "active", "penaltyMs": null },
+    { "id": "bool-pen", "name": "Bool", "url": "https://j.relay.kettu.sh", "state": "active", "penaltyMs": true }
+  ]
+}
       """
     let payload = try JSONDecoder().decode(JSONValue.self, from: Data(raw.utf8))
     let parsed = try #require(RelayRegions.list(payload, main: Relay.main))
@@ -254,7 +259,6 @@ struct RegionVectors: Decodable {
     #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer access")
   }
 }
-
 @Suite struct RegionPins {
   /// A P-256 certificate as an IP node makes its own, and its pin.
   private let ecCertificate =
@@ -354,27 +358,27 @@ struct RegionVectors: Decodable {
     let pin = try #require(RegionVectors.file?.regions.list.regions.first { $0.pin != nil }?.pin)
     let raw = """
       {
-        "v": 1,
-        "serial": 9,
-        "issuedAt": 1000,
-        "regions": [
-          {
-            "id": "sh-1",
-            "name": "Shanghai",
-            "names": { "en": "Shanghai", "zh-CN": "上海" },
-            "url": "https://203.0.113.7:7443",
-            "pin": "\(pin)",
-            "state": "active"
-          },
-          {
-            "id": "bad-1",
-            "name": "Bad",
-            "names": { "bad_locale": "非法" },
-            "url": "https://hk-1.relay.kettu.sh",
-            "state": "active"
-          }
-        ]
-      }
+  "v": 1,
+  "serial": 9,
+  "issuedAt": 1000,
+  "regions": [
+    {
+      "id": "sh-1",
+      "name": "Shanghai",
+      "names": { "en": "Shanghai", "zh-CN": "上海" },
+      "url": "https://203.0.113.7:7443",
+      "pin": "\(pin)",
+      "state": "active"
+    },
+    {
+      "id": "bad-1",
+      "name": "Bad",
+      "names": { "bad_locale": "非法" },
+      "url": "https://hk-1.relay.kettu.sh",
+      "state": "active"
+    }
+  ]
+}
       """
     let payload = try JSONDecoder().decode(JSONValue.self, from: Data(raw.utf8))
     let parsed = try #require(RelayRegions.list(payload, main: Relay.main))
@@ -415,8 +419,6 @@ struct RegionVectors: Decodable {
     #expect(decodePinnedChunkedBody(Data("a\r\n0123456789\r\n0\r\n\r\n".utf8), maxBytes: 5) == .invalid)
   }
 }
-
-/// A main relay and its regions in the same process, as the service reaches them.
 private final class FakeRegionRelays: Sendable {
   struct State {
     var features = ["hosts", "regions", "relay-tokens", "drain", "reports"]
@@ -452,7 +454,8 @@ private final class FakeRegionRelays: Sendable {
           state.exchanges += 1
           if state.exchangeFails { throw URLError(.notConnectedToInternet) }
           return RelayToken(
-            token: "kr1.\(state.exchanges)", expiresAt: clock.withLockUnchecked { $0 }.addingTimeInterval(state.relayTokenLife))
+            token: "kr1.\(state.exchanges)",
+            expiresAt: clock.withLockUnchecked { $0 }.addingTimeInterval(state.relayTokenLife))
         }
       },
       fetch: { [self] request in
@@ -490,7 +493,6 @@ private final class FakeRegionRelays: Sendable {
 
   func origin(_ id: String) -> String { file.regions.list.regions.first { $0.id == id }!.url }
 }
-
 @Suite struct RegionService {
   /// A service that read the list, timed its regions and holds a relay token.
   private func running(
@@ -1245,7 +1247,6 @@ private final class FakeRegionRelays: Sendable {
     #expect(await service.preferMessage()?["regions"] == ["sh-1", "main"])
   }
 }
-
 @Suite struct RegionChannels {
   @Test func tellsTheHostItsFastestAndConnectsThroughTheHostsRegionsByTheWholePath() async throws {
     let file = try #require(RegionVectors.file)

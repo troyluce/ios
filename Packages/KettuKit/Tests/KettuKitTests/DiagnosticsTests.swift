@@ -1,10 +1,12 @@
 import Foundation
-import os
+
 import Testing
 
-@testable import KettuKit
+import os
 
 /// Recording channel for verifying host-admin diagnostics RPC names, params, and decoded results.
+@testable import KettuKit
+
 private final class DiagnosticsChannel: HostChannel {
   private let results: [String: JSONValue]
   private let asked = OSAllocatedUnfairLock<[(String, JSONValue)]>(uncheckedState: [])
@@ -22,7 +24,6 @@ private final class DiagnosticsChannel: HostChannel {
 
   func messages() -> AsyncStream<ChannelMessage> { AsyncStream { $0.finish() } }
 }
-
 private let desktopDiagnosticsJSON: JSONValue = [
   "recording": ["startedAt": 1_762_000_000_000, "endsAt": 1_762_001_800_000],
   "debug": [
@@ -38,7 +39,6 @@ private let desktopDiagnosticsJSON: JSONValue = [
   "canClearVerbose": true,
   "canRestartNormally": true,
 ]
-
 @Suite struct HostDiagnosticsProtocolTests {
   @Test func decodesHostDetailsDiagnosticsCapabilityAndDegradesOnOlderHosts() throws {
     let newerJSON: JSONValue = [

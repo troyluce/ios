@@ -1,18 +1,28 @@
 import KettuKit
-import SwiftUI
 
 /// What a task's page can open: a step's session, a handed-in document, the picker for a step.
-struct TaskActions {
-  let openSession: (String) -> Void
-  let openDocument: (String) -> Void
-  let pick: (String) -> Void
-}
+import SwiftUI
 
 /// A workflow task's page: its ring and name over its workflow and step in the bar, which opens its
 /// menu, and its panel at the right; Timeline and Flowchart on a glass switch under the bar,
 /// opening on the Flowchart. What waits for the person is answered in the dock at the bottom: on
 /// the Flowchart it folds into a pill until opened. On the Timeline the composer adds a note to
 /// the task, which moves nothing; an ended task says how it ended there instead.
+
+/// A menu that opens from the task's bar.
+
+/// Timeline or Flowchart, as a glass switch floating under the bar where a session's plan chip
+/// sits; the chosen side slides under the finger's choice.
+
+/// The task's composer: it adds a note for the step at work and every step after it, so it has
+/// no mode or model; the tray names the task's branch and says that adding moves nothing.
+
+/// Where the composer was once the task ended: how it ended, and its branch.
+struct TaskActions {
+  let openSession: (String) -> Void
+  let openDocument: (String) -> Void
+  let pick: (String) -> Void
+}
 struct TaskScreen: View {
   @State private var model: TaskPageModel
   @Environment(AppModel.self) private var app
@@ -437,14 +447,9 @@ struct TaskScreen: View {
     }
   }
 }
-
-/// A menu that opens from the task's bar.
 private enum TaskBarMenu {
   case panel
 }
-
-/// Timeline or Flowchart, as a glass switch floating under the bar where a session's plan chip
-/// sits; the chosen side slides under the finger's choice.
 private struct TaskViewSwitch: View {
   @Binding var chart: Bool
 
@@ -455,9 +460,6 @@ private struct TaskViewSwitch: View {
     }
   }
 }
-
-/// The task's composer: it adds a note for the step at work and every step after it, so it has
-/// no mode or model; the tray names the task's branch and says that adding moves nothing.
 private struct TaskComposer: View {
   let model: TaskPageModel
   let view: TaskView
@@ -518,8 +520,6 @@ private struct TaskComposer: View {
     }
   }
 }
-
-/// Where the composer was once the task ended: how it ended, and its branch.
 private struct TaskEndedBar: View {
   let view: TaskView
   let host: HostModel

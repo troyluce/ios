@@ -1,9 +1,10 @@
 import KettuKit
-import SwiftUI
 
 /// New routine, a pushed page: the name and prompt, where it runs, its schedule on one card, its
 /// permissions and time limit. Create in the bar stays off until there is a prompt; nothing runs,
 /// and nothing is saved, before it.
+import SwiftUI
+
 struct NewRoutinePage: View {
   let store: RoutinesStore
   /// Opens the routine once the host made it.

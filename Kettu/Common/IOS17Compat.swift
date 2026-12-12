@@ -37,7 +37,14 @@ final class KettuScrollPosition {
     if #available(iOS 18.0, *) { native = ScrollPosition(edge: edge) }
   }
 
-  func scrollTo(y: CGFloat) { scrollTo(point: CGPoint(x: scrollView?.contentOffset.x ?? 0, y: y)) }
+  func scrollTo(y: CGFloat) {
+    if #available(iOS 18.0, *), var value = native as? ScrollPosition {
+      value.scrollTo(y: y)
+      native = value
+    } else {
+      scrollTo(point: CGPoint(x: scrollView?.contentOffset.x ?? 0, y: y))
+    }
+  }
 
   func scrollTo(point: CGPoint) {
     if #available(iOS 18.0, *), var value = native as? ScrollPosition {
@@ -51,9 +58,8 @@ final class KettuScrollPosition {
 }
 
 extension View {
-  func kettuToolbarVisibility(_ visibility: Visibility, for bars: ToolbarPlacement...) -> some View {
-    // Swift does not forward a variadic array; these call sites use one system bar.
-    toolbar(visibility, for: bars.first ?? .navigationBar)
+  func kettuToolbarVisibility(_ visibility: Visibility, for bar: ToolbarPlacement) -> some View {
+    toolbar(visibility, for: bar)
   }
 
   @ViewBuilder
@@ -66,7 +72,9 @@ extension View {
       }
     } else if role == .initialOffset {
       defaultScrollAnchor(anchor)
-    } else { self }
+    } else {
+      self
+    }
   }
 
   @ViewBuilder
@@ -92,7 +100,8 @@ extension View {
   @ViewBuilder
   func kettuScrollPosition(_ position: Binding<KettuScrollPosition>) -> some View {
     if #available(iOS 18.0, *) {
-      scrollPosition(Binding(get: { position.wrappedValue.native as! ScrollPosition }, set: { position.wrappedValue.native = $0 }))
+      scrollPosition(
+        Binding(get: { position.wrappedValue.native as! ScrollPosition }, set: { position.wrappedValue.native = $0 }))
     } else {
       background(ScrollProbe(position: position.wrappedValue))
     }
@@ -105,9 +114,13 @@ extension View {
   ) -> some View {
     if #available(iOS 18.0, *) {
       onScrollGeometryChange(for: type) { value in
-        transform(KettuScrollGeometry(contentOffset: value.contentOffset, contentSize: value.contentSize,
-          containerSize: value.containerSize, contentInsets: value.contentInsets))
-      } action: { action($0, $1) }
+        transform(
+          KettuScrollGeometry(
+            contentOffset: value.contentOffset, contentSize: value.contentSize,
+            containerSize: value.containerSize, contentInsets: value.contentInsets))
+      } action: {
+        action($0, $1)
+      }
     } else {
       modifier(LegacyScrollGeometry(transform: transform, action: action))
     }
@@ -143,7 +156,9 @@ extension View {
         let frame = proxy.frame(in: .global)
         let visible = frame.intersection(UIScreen.main.bounds)
         return !visible.isNull && frame.height > 0 && visible.height / frame.height >= threshold
-      } action: { action($0) }
+      } action: {
+        action($0)
+      }
       .onDisappear { action(false) }
     }
   }
@@ -155,12 +170,12 @@ private struct LegacyScrollGeometry<T: Equatable>: ViewModifier {
   @State private var previous: T?
 
   func body(content: Content) -> some View {
-    content.background(ScrollProbe(onGeometry: { geometry in
-      let next = transform(geometry)
-      if let previous, previous != next { action(previous, next) }
-      else if previous == nil { action(next, next) }
-      previous = next
-    }))
+    content.background(
+      ScrollProbe(onGeometry: { geometry in
+        let next = transform(geometry)
+        if let previous, previous != next { action(previous, next) } else if previous == nil { action(next, next) }
+        previous = next
+      }))
   }
 }
 
@@ -253,12 +268,12 @@ private struct ScrollProbe: UIViewRepresentable {
     func changed() {
       guard let scroll else { return }
       let insets = scroll.adjustedContentInset
-      let geometry = KettuScrollGeometry(contentOffset: scroll.contentOffset, contentSize: scroll.contentSize,
+      let geometry = KettuScrollGeometry(
+        contentOffset: scroll.contentOffset, contentSize: scroll.contentSize,
         containerSize: scroll.bounds.size,
         contentInsets: EdgeInsets(top: insets.top, leading: insets.left, bottom: insets.bottom, trailing: insets.right))
       DispatchQueue.main.async { [weak self] in self?.owner.onGeometry?(geometry) }
-      if scroll.isDragging { setPhase(.interacting) }
-      else if scroll.isDecelerating { setPhase(.decelerating) }
+      if scroll.isDragging { setPhase(.interacting) } else if scroll.isDecelerating { setPhase(.decelerating) }
       idleWork?.cancel()
       let work = DispatchWorkItem { [weak self] in
         guard let self, let scroll = self.scroll, !scroll.isDragging, !scroll.isDecelerating else { return }

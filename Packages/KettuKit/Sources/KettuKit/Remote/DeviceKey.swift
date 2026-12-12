@@ -1,8 +1,15 @@
 import Foundation
+
 import Security
-import os
 
 /// Where a secret of the device is kept.
+import os
+
+/// Generic passwords in the Keychain, readable only on this device and only after it was first
+/// unlocked, so they never leave it in a backup.
+
+/// The device's X25519 key, which every host knows it by. It is made on first use and kept in
+/// `store`; the private key never leaves the device.
 public protocol SecretStore: Sendable {
   func read(account: String) throws -> Data?
   /// Keeps `secret` unless one is there already, and returns the one kept.
@@ -12,13 +19,9 @@ public protocol SecretStore: Sendable {
   /// Forgets the secret, if there is one.
   func delete(account: String) throws
 }
-
 public struct KeychainError: Error, Hashable, Sendable {
   public var status: OSStatus
 }
-
-/// Generic passwords in the Keychain, readable only on this device and only after it was first
-/// unlocked, so they never leave it in a backup.
 public struct KeychainStore: SecretStore {
   private static let discoveredGroups = OSAllocatedUnfairLock<[String: String]>(uncheckedState: [:])
   /// Serializes one-time shared access-group discovery so concurrent extension renders never
@@ -260,9 +263,6 @@ public struct KeychainStore: SecretStore {
     _ = addItem(legacyData, account: account, group: group)
   }
 }
-
-/// The device's X25519 key, which every host knows it by. It is made on first use and kept in
-/// `store`; the private key never leaves the device.
 public final class DeviceKeyStore: Sendable {
   /// Process-wide shared key store so extensions and the app reuse the in-memory cached key
   /// across repeated widget/activity renders instead of hitting the Keychain on every redraw.

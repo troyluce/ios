@@ -1,11 +1,38 @@
 import KettuKit
-import SwiftUI
 
 // What keeps a session from going on, said in its thread and in place of its composer: its
 // worktree being made or prepared, its preparation failed, its folder gone, its worktree and branch
 // removed, or its agent signed out on the computer.
 
 /// The worktree's state at the end of the thread, while it is not ready.
+import SwiftUI
+
+/// Under the first message while it waits for the worktree.
+
+/// The setup command's output, read every 2 s while it runs and is shown.
+
+/// The white card a worktree's state is drawn on.
+
+/// The worktree folder went away; the next message makes it again from the branch.
+
+/// The setup command's whole output, mono, with Copy.
+
+/// In place of the composer once the session's worktree and its branch are gone: why it can't go
+/// on, and Archive, so it isn't left without a way out. No Fork, as a fork would have no branch to
+/// work on either.
+
+/// In place of the composer while the agent is signed out on the computer: where to sign in, with
+/// no button, since signing in opens a browser or a terminal there. The host carries on by itself
+/// once the agent is signed in, and the card goes.
+
+/// The thread's last line while the agent is signed out on the computer.
+
+/// In the composer's place when the session takes no message: an icon, why, and at most one
+/// button. Only the box changes; the thread above stays where it is.
+
+/// In the composer's place while a program outside Kettu, such as a terminal, has the session open.
+
+/// In the composer's place while the computer is away, with an optional Continue on another computer button.
 struct WorktreeStateCard: View {
   let model: SessionModel
   let worktree: SessionWorktree
@@ -24,8 +51,6 @@ struct WorktreeStateCard: View {
     ["creating", "setup", "setup-failed"].contains(worktree?.state ?? "")
   }
 }
-
-/// Under the first message while it waits for the worktree.
 struct WorktreeWaitNote: View {
   var body: some View {
     HStack(spacing: 4) {
@@ -38,8 +63,6 @@ struct WorktreeWaitNote: View {
     .padding(.top, -10)
   }
 }
-
-/// The setup command's output, read every 2 s while it runs and is shown.
 @Observable
 private final class SetupLog {
   var text: String?
@@ -57,7 +80,6 @@ private final class SetupLog {
     } while live && !Task.isCancelled
   }
 }
-
 private struct PreparingCard: View {
   let model: SessionModel
   let creating: Bool
@@ -113,8 +135,6 @@ private struct PreparingCard: View {
     .sheet(isPresented: $showingOutput) { SetupOutputSheet(model: model, live: true) }
   }
 }
-
-/// The white card a worktree's state is drawn on.
 private struct WorktreeCard<Content: View>: View {
   @ViewBuilder var content: Content
 
@@ -128,7 +148,6 @@ private struct WorktreeCard<Content: View>: View {
       .accessibilityElement(children: .contain)
   }
 }
-
 private struct SetupFailedCard: View {
   let model: SessionModel
   let failure: WorktreeFailure?
@@ -248,8 +267,6 @@ private struct SetupFailedCard: View {
     }
   }
 }
-
-/// The worktree folder went away; the next message makes it again from the branch.
 private struct MissingNote: View {
   let branch: String
   let missing: Bool
@@ -279,8 +296,6 @@ private struct MissingNote: View {
     .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
   }
 }
-
-/// The setup command's whole output, mono, with Copy.
 private struct SetupOutputSheet: View {
   let model: SessionModel
   let live: Bool
@@ -321,10 +336,6 @@ private struct SetupOutputSheet: View {
     .task { await log.follow(model, live: live) }
   }
 }
-
-/// In place of the composer once the session's worktree and its branch are gone: why it can't go
-/// on, and Archive, so it isn't left without a way out. No Fork, as a fork would have no branch to
-/// work on either.
 struct WorktreeGoneBar: View {
   let model: SessionModel
   let summary: SessionSummary
@@ -345,10 +356,6 @@ struct WorktreeGoneBar: View {
     }
   }
 }
-
-/// In place of the composer while the agent is signed out on the computer: where to sign in, with
-/// no button, since signing in opens a browser or a terminal there. The host carries on by itself
-/// once the agent is signed in, and the card goes.
 struct SignInNeededCard: View {
   let model: SessionModel
   let agentId: String
@@ -383,8 +390,6 @@ struct SignInNeededCard: View {
     .padding(.bottom, 2)
   }
 }
-
-/// The thread's last line while the agent is signed out on the computer.
 struct SignedOutLine: View {
   let model: SessionModel
   let agentId: String
@@ -396,9 +401,6 @@ struct SignedOutLine: View {
       .accessibilityLabel(Text("\(model.host.harnessName(agentId)) is signed out on \(model.host.displayName)."))
   }
 }
-
-/// In the composer's place when the session takes no message: an icon, why, and at most one
-/// button. Only the box changes; the thread above stays where it is.
 struct NoComposerBar<Lead: View, Message: View, Action: View>: View {
   @ViewBuilder let lead: () -> Lead
   @ViewBuilder let message: () -> Message
@@ -428,13 +430,11 @@ struct NoComposerBar<Lead: View, Message: View, Action: View>: View {
     .accessibilityElement(children: .contain)
   }
 }
-
 extension NoComposerBar where Lead == NoComposerIcon, Action == EmptyView {
   init(icon: ImageResource, @ViewBuilder message: @escaping () -> Message) {
     self.init(lead: { NoComposerIcon(icon: icon) }, message: message, action: { EmptyView() })
   }
 }
-
 extension NoComposerBar where Lead == NoComposerIcon {
   init(
     icon: ImageResource, @ViewBuilder message: @escaping () -> Message, @ViewBuilder action: @escaping () -> Action
@@ -442,7 +442,6 @@ extension NoComposerBar where Lead == NoComposerIcon {
     self.init(lead: { NoComposerIcon(icon: icon) }, message: message, action: action)
   }
 }
-
 struct NoComposerIcon: View {
   let icon: ImageResource
 
@@ -450,8 +449,6 @@ struct NoComposerIcon: View {
     Image(icon: icon).font(Typography.icon(17)).foregroundStyle(Palette.ink3).accessibilityHidden(true)
   }
 }
-
-/// In the composer's place while a program outside Kettu, such as a terminal, has the session open.
 struct HeldOutsideBar: View {
   var body: some View {
     NoComposerBar(icon: .terminal) {
@@ -461,8 +458,6 @@ struct HeldOutsideBar: View {
     }
   }
 }
-
-/// In the composer's place while the computer is away, with an optional Continue on another computer button.
 struct AwayBar: View {
   let host: HostModel
   let since: Date?

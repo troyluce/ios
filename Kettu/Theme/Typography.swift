@@ -1,11 +1,14 @@
 import CoreText
+
 import SwiftUI
-import os
-import UIKit
 
 /// The kit's type: the system font everywhere, SF Mono for code, paths and commands, and Source
 /// Serif 4 only for New session's greeting, the first run and an artifact's documents. Chinese
 /// falls back to the system font in every role. Every size follows Dynamic Type.
+import UIKit
+
+import os
+
 enum Typography {
   /// The bundled faces carry only their Latin subset; other scripts fall back to the system font.
   static func registerFonts() {
@@ -125,7 +128,6 @@ enum Typography {
     return min(scaled, length * IconGrowth.largest)
   }
 }
-
 extension Font.TextStyle {
   var uiStyle: UIFont.TextStyle {
     switch self {

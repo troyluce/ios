@@ -1,9 +1,10 @@
 import KettuKit
-import SwiftUI
 
 /// What was deleted in the last 30 days, the latest deletion first, as rows: each opens, and
 /// Restore puts it back. Nothing is deleted for good from the phone; the host removes it once its
 /// 30 days are over.
+import SwiftUI
+
 struct RecentlyDeletedView: View {
   let model: ArtifactsModel
   let hosts: [HostModel]

@@ -1,7 +1,37 @@
 import KettuKit
-import SwiftUI
 
 /// The sheets the Marketplace's rows and pages open.
+import SwiftUI
+
+/// A computer's Marketplace, reached from its page: the line under the title is that computer,
+/// since everything installs there.
+
+/// Marketplace root container with native two-segment navigation (Discover / Installed)
+/// and top-right avatar entry to Your page.
+
+// MARK: Top bar controls
+
+/// Navigation bar principal host picker showing `Marketplace` over the active computer name.
+
+/// 右上角账号入口：优先取已就绪的账号显示名称与头像 URL，首帧即稳、有待办时带橙点。
+
+/// Top-right `+` native system menu on Installed: exactly four grouped entries matching design.
+
+/// Pending browser sign-in banners on the main page.
+
+// MARK: 固定分段栏、搜索与筛选芯片
+
+/// 固定在导航栏下方的「发现 / 已安装」分段滑块条，切空间时零偏移。
+
+/// 滚动列表顶部的搜索框与当前空间横向筛选芯片。
+
+/// Horizontal type filter pills for Discover, showing live match counts when searching.
+
+/// Horizontal type filter pills for Installed with real item counts.
+
+/// Shared catalog item row kept for related items and publisher pages.
+
+/// Trailing button for `MarketItemRow`, using one-tap install when no sign-in or input is needed.
 enum MarketSheet: Identifiable {
   case connect(CatalogServer?, MarketServer?)
   case install(CatalogServer)
@@ -94,9 +124,6 @@ enum MarketSheet: Identifiable {
     }
   }
 }
-
-/// A computer's Marketplace, reached from its page: the line under the title is that computer,
-/// since everything installs there.
 struct MarketplaceView: View {
   @Environment(AppModel.self) private var app
   @State private var hostId: String
@@ -113,9 +140,6 @@ struct MarketplaceView: View {
     }
   }
 }
-
-/// Marketplace root container with native two-segment navigation (Discover / Installed)
-/// and top-right avatar entry to Your page.
 private struct MarketplacePage: View {
   let host: HostModel
   @Binding var hostId: String
@@ -365,10 +389,6 @@ private struct MarketplacePage: View {
     }
   #endif
 }
-
-// MARK: Top bar controls
-
-/// Navigation bar principal host picker showing `Marketplace` over the active computer name.
 private struct MarketHostPicker: View {
   let host: HostModel
   let hosts: [HostModel]
@@ -413,8 +433,6 @@ private struct MarketHostPicker: View {
     .frame(maxWidth: 220)
   }
 }
-
-/// 右上角账号入口：优先取已就绪的账号显示名称与头像 URL，首帧即稳、有待办时带橙点。
 private struct MarketYouToolbarButton: View {
   let account: MarketAccount?
   let accountLoaded: Bool
@@ -476,8 +494,6 @@ private struct MarketYouToolbarButton: View {
     )
   }
 }
-
-/// Top-right `+` native system menu on Installed: exactly four grouped entries matching design.
 private struct MarketAddToolbarMenu: View {
   let model: MarketplaceModel
   @Binding var sheet: MarketSheet?
@@ -558,8 +574,6 @@ private struct MarketAddToolbarMenu: View {
     .accessibilityLabel("Add")
   }
 }
-
-/// Pending browser sign-in banners on the main page.
 private struct MarketFinishingBanners: View {
   let model: MarketplaceModel
 
@@ -577,10 +591,6 @@ private struct MarketFinishingBanners: View {
     }
   }
 }
-
-// MARK: 固定分段栏、搜索与筛选芯片
-
-/// 固定在导航栏下方的「发现 / 已安装」分段滑块条，切空间时零偏移。
 private struct MarketSpaceBar: View {
   @Bindable var model: MarketplaceModel
 
@@ -611,8 +621,6 @@ private struct MarketSpaceBar: View {
       : String(localized: "Installed")
   }
 }
-
-/// 滚动列表顶部的搜索框与当前空间横向筛选芯片。
 private struct MarketTop: View {
   @Bindable var model: MarketplaceModel
   let library: WorkflowLibrary
@@ -644,8 +652,6 @@ private struct MarketTop: View {
     }
   }
 }
-
-/// Horizontal type filter pills for Discover, showing live match counts when searching.
 private struct MarketDiscoverFilterBar: View {
   @Bindable var model: MarketplaceModel
   let library: WorkflowLibrary
@@ -674,8 +680,6 @@ private struct MarketDiscoverFilterBar: View {
     .sensoryFeedback(.selection, trigger: model.discoverFilter)
   }
 }
-
-/// Horizontal type filter pills for Installed with real item counts.
 private struct MarketInstalledFilterBar: View {
   @Bindable var model: MarketplaceModel
 
@@ -710,7 +714,6 @@ private struct MarketInstalledFilterBar: View {
     ]
   }
 }
-
 extension View {
   /// A row across the page's whole width, such as a row of chips or cards that scrolls sideways.
   func marketEdgeRow() -> some View {
@@ -721,8 +724,6 @@ extension View {
       .kettuFormBare()
   }
 }
-
-/// Shared catalog item row kept for related items and publisher pages.
 struct MarketItemRow: View {
   let model: MarketplaceModel
   let item: MarketItem
@@ -766,8 +767,6 @@ struct MarketItemRow: View {
     }
   }
 }
-
-/// Trailing button for `MarketItemRow`, using one-tap install when no sign-in or input is needed.
 struct MarketRowAction: View {
   let model: MarketplaceModel
   let item: MarketItem

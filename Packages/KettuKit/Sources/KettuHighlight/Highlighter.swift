@@ -1,20 +1,37 @@
 import Foundation
+
 import SwiftTreeSitter
-import os
+
 import TreeSitterBash
+
 import TreeSitterCSS
+
 import TreeSitterGo
+
 import TreeSitterHTML
+
 import TreeSitterJSON
+
 import TreeSitterJavaScript
+
 import TreeSitterPython
+
 import TreeSitterRust
+
 import TreeSitterSwift
+
 import TreeSitterTSX
+
 import TreeSitterTypeScript
-import TreeSitterYAML
 
 /// The languages the file preview and diffs color.
+import TreeSitterYAML
+
+import os
+
+/// A run of text and the capture that named it, such as `keyword` or `string.special`.
+
+/// Colors code with tree-sitter's grammars and their highlight queries.
 public enum CodeLanguage: String, CaseIterable, Sendable {
   case typescript, tsx, javascript, python, go, rust, swift, json, yaml, bash, css, html
 
@@ -56,14 +73,10 @@ public enum CodeLanguage: String, CaseIterable, Sendable {
     }
   }
 }
-
-/// A run of text and the capture that named it, such as `keyword` or `string.special`.
 public struct HighlightSpan: Hashable, Sendable {
   public let range: NSRange
   public let name: String
 }
-
-/// Colors code with tree-sitter's grammars and their highlight queries.
 public final class SyntaxHighlighter: Sendable {
   public static let shared = SyntaxHighlighter()
 

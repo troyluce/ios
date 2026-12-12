@@ -1,6 +1,8 @@
 import Foundation
-import os
+
 import Testing
+
+import os
 
 @testable import KettuKit
 
@@ -23,7 +25,6 @@ final class MemorySecrets: SecretStore {
 
   func delete(account: String) throws { secrets.withLockUnchecked { $0[account] = nil } }
 }
-
 @Suite struct DeviceKeys {
   @Test func makesTheKeyOnFirstUseAndKeepsIt() throws {
     let secrets = MemorySecrets()
@@ -42,7 +43,6 @@ final class MemorySecrets: SecretStore {
     #expect(keys.count == 1)
   }
 }
-
 @Suite struct KnownHosts {
   private func file() -> URL {
     FileManager.default.temporaryDirectory.appending(path: "kettu-\(UUID())/known-hosts.json")

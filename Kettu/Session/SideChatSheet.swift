@@ -1,8 +1,9 @@
 import KettuKit
-import SwiftUI
 
 /// Questions asked beside the session and answered without entering its conversation: by the
 /// agent's own side question or fork, or, where it has neither, by another agent the user picks.
+import SwiftUI
+
 struct SideChatSheet: View {
   let model: SessionModel
   /// A side chat to draw in place of the session's, for the debug gallery.

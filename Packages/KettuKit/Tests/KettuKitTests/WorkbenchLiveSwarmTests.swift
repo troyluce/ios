@@ -1,6 +1,8 @@
 import Foundation
-import os
+
 import Testing
+
+import os
 
 @testable import KettuKit
 
@@ -23,7 +25,6 @@ private final class StubHostChannel: HostChannel {
 
   func messages() -> AsyncStream<ChannelMessage> { AsyncStream { $0.finish() } }
 }
-
 @Suite struct FileWriteAndConflictTests {
   @Test func writeFileSendsVersionAndDecodesResponse() async throws {
     let channel = StubHostChannel { method, _ in
@@ -81,7 +82,6 @@ private final class StubHostChannel: HostChannel {
     #expect(FileWriteLimits.limit(for: "PAGE.HTM") == 10_000_000)
   }
 }
-
 @Suite struct PluginViewDecodingAndClientTests {
   @Test func decodesListDetailFormActionsAndErrorResults() throws {
     let listJSON: JSONValue = [
@@ -233,7 +233,6 @@ private final class StubHostChannel: HostChannel {
     #expect(channel.requests[1].params["values"] == ["notify": true, "note": "on it"])
   }
 }
-
 @Suite struct SwarmTypesAndClientTests {
   private func sampleSnapshotJSON() -> JSONValue {
     [
@@ -401,7 +400,6 @@ private final class StubHostChannel: HostChannel {
     #expect(SwarmCoordinatorPrompts.remove(memberName: "api-worker").contains("@api-worker"))
   }
 }
-
 @Suite struct LiveSurfaceProtocolTests {
   @Test func decodesLegacyAndExtendedBrowserTab() throws {
     let legacy: JSONValue = [

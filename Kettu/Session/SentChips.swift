@@ -1,12 +1,14 @@
 import KettuKit
-import SwiftUI
 
 /// A run of a sent message drawn on a raised white chip, as the composer draws it: a mention, an
 /// address or a pull request or issue.
-@available(iOS 18.0, *)
-struct ChipRun: TextAttribute {}
+import SwiftUI
 
 /// Draws a raised white box behind each stretch of `ChipRun` text, then the text over it.
+
+/// A sent message's plain text cut into its words and its chips.
+@available(iOS 18.0, *)
+struct ChipRun: TextAttribute {}
 @available(iOS 18.0, *)
 struct ChipRenderer: TextRenderer {
   func draw(layout: Text.Layout, in context: inout GraphicsContext) {
@@ -29,8 +31,6 @@ struct ChipRenderer: TextRenderer {
     }
   }
 }
-
-/// A sent message's plain text cut into its words and its chips.
 enum SentChips {
   private static let pattern = /(https?:\/\/[^\s<>()\[\]]+[^\s<>()\[\].,;:!?'"])|(@[^\s]+[^\s.,;:!?'")])/
 

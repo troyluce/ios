@@ -1,11 +1,18 @@
 import CryptoKit
+
 import Foundation
-import os
+
 import Testing
 
-@testable import KettuKit
+import os
 
 /// Frames and handshakes the hosts' own code wrote, by tools/channel-fixtures/generate.mjs.
+@testable import KettuKit
+
+/// The pattern the hosts' channel tests fill bytes with.
+
+/// A frame as a peer might build it, right or wrong.
+
 struct ChannelFixtures: Decodable {
   struct Spec: Decodable {
     var json: JSONValue?
@@ -69,30 +76,23 @@ struct ChannelFixtures: Decodable {
   static let file: ChannelFixtures? = try? JSONDecoder().decode(
     ChannelFixtures.self, from: resource("channel-fixtures"))
 }
-
-/// The pattern the hosts' channel tests fill bytes with.
 func patternBytes(_ length: Int) -> Data {
   Data((0..<length).map { UInt8(truncatingIfNeeded: $0 * 31 + 7) })
 }
-
 final class TestClock: Sendable {
   private let value = OSAllocatedUnfairLock(uncheckedState: Date(timeIntervalSince1970: 0))
   var now: Date { value.withLockUnchecked { $0 } }
   func set(_ date: Date) { value.withLockUnchecked { $0 = date } }
 }
-
 private func channel(key: String, rekeyBytes: Int? = nil, clock: TestClock = TestClock()) -> NoiseChannel {
   let ciphers = NoiseTransportCiphers(
     send: NoiseCipherState(key: fromHex(key)), receive: NoiseCipherState(key: fromHex(key)))
   return NoiseChannel(ciphers: ciphers, rekeyBytes: rekeyBytes ?? 1024 * 1024 * 1024, now: { clock.now })
 }
-
 private func sha256(_ data: Data) -> String { toHex(Data(SHA256.hash(data: data))) }
-
 private func readAll(_ frames: [Data], into channel: inout NoiseChannel) throws -> [NoiseChannel.Message] {
   try frames.compactMap { try channel.open($0) }
 }
-
 @Suite struct ChannelFixtureTests {
   private var cases: [ChannelFixtures.Case] { ChannelFixtures.file?.channels ?? [] }
 
@@ -145,7 +145,6 @@ private func readAll(_ frames: [Data], into channel: inout NoiseChannel) throws 
     }
   }
 }
-
 @Suite struct ChannelConnectionFixture {
   @Test func reproducesTheHandshakeAndTheHelloAsTheDevice() throws {
     let fixture = try #require(ChannelFixtures.file?.connection)
@@ -183,8 +182,6 @@ private func readAll(_ frames: [Data], into channel: inout NoiseChannel) throws 
     #expect(try channel.seal(.json(fixture.welcome)).map(toHex) == fixture.welcomeFrames)
   }
 }
-
-/// A frame as a peer might build it, right or wrong.
 private func seal(
   _ cipher: inout NoiseCipherState, _ flags: UInt8, _ payload: Data, size: Int? = nil, length: Int? = nil
 ) throws -> Data {
@@ -196,7 +193,6 @@ private func seal(
   frame.replaceSubrange(3..<3 + payload.count, with: payload)
   return try cipher.encrypt(frame)
 }
-
 @Suite struct ChannelFrames {
   private let more: UInt8 = 0x80
 

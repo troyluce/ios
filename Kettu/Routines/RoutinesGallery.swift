@@ -291,7 +291,9 @@
           events.yield(.event(["type": "routine.changed", "routine": changed]))
           return changed
         case "sessions.requests":
-          return fixtures.withLockUnchecked { $0.requests[sessionId] } ?? ["entries": [], "askedAt": [:], "suggestions": []]
+          return fixtures.withLockUnchecked { $0.requests[sessionId] } ?? [
+            "entries": [], "askedAt": [:], "suggestions": [],
+          ]
         case "sessions.list": return .array(fixtures.withLockUnchecked { $0.sessions })
         case "tasks.list", "artifacts.list": return []
         case "agents.options": return Self.options

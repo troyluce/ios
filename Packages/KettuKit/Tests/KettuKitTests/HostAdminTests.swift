@@ -1,13 +1,19 @@
 import Foundation
-import os
+
 import Testing
 
-@testable import KettuKit
+import os
 
 // The owner's host-level calls as the host's parent reads them (`src/main/host-admin.ts` and
 // `src/shared/settings.ts`), and its results and events as it writes them.
 
 /// Answers each request with the result given for its method, and keeps what was asked.
+@testable import KettuKit
+
+// A host's settings pages beyond the settings file: sharing with the owner's Cloudflare account,
+// artifacts' page permissions, usage's logs, the devices agents may always use and the session
+// list, as `src/main/host-admin.ts` and the agent host's `HostContract` take and answer them.
+
 private final class RecordingChannel: HostChannel {
   private let results: [String: JSONValue]
   private let asked = OSAllocatedUnfairLock<[(String, JSONValue)]>(uncheckedState: [])
@@ -25,12 +31,10 @@ private final class RecordingChannel: HostChannel {
 
   func messages() -> AsyncStream<ChannelMessage> { AsyncStream { $0.finish() } }
 }
-
 private let device: JSONValue = [
   "id": "0123456789abcdef0123456789abcdef", "publicKey": "AAAA", "name": "Amigoer's iPad", "kind": "ios",
   "platform": "iPadOS 26.1", "model": "iPad Pro", "addedAt": 1_762_000_000_000, "lastConnectedAt": nil,
 ]
-
 private let settings: JSONValue = [
   "general": ["sessionTitles": true],
   "agents": ["claude-code": ["binaryPath": "/opt/homebrew/bin/claude", "hidden": true]],
@@ -48,7 +52,6 @@ private let settings: JSONValue = [
     "relay": true,
   ],
 ]
-
 @Suite struct HostAdminRequests {
   @Test func patchesOnlyTheHostsKeysInTheShapesTheHostMerges() async throws {
     let channel = RecordingChannel(["settings.update": settings])
@@ -146,7 +149,6 @@ private let settings: JSONValue = [
       ])
   }
 }
-
 @Suite struct HostAdminResults {
   @Test func readsTheSettingsPart() throws {
     let part = try settings.decode(as: HostSettings.self)
@@ -291,11 +293,6 @@ private let settings: JSONValue = [
     #expect(HostAdminEvent(json: ["type": "attention", "attention": [:]]) == nil)
   }
 }
-
-// A host's settings pages beyond the settings file: sharing with the owner's Cloudflare account,
-// artifacts' page permissions, usage's logs, the devices agents may always use and the session
-// list, as `src/main/host-admin.ts` and the agent host's `HostContract` take and answer them.
-
 private let sharingStatus: JSONValue = [
   "kettu": ["account": ["email": "a@example.com"], "storage": ["used": 1_048_576, "limit": 1_073_741_824]],
   "cloudflare": ["accountId": "0123456789abcdef0123456789abcdef", "subdomain": "example", "plainText": true],
@@ -308,7 +305,6 @@ private let sharingStatus: JSONValue = [
   ],
   "auto": ["enabled": true, "notice": false, "blocked": []],
 ]
-
 @Suite struct HostSettingsPagesRequests {
   @Test func sendsACloudflareTokenOnlyInTheConnectRequest() async throws {
     let token = "cfut_secret-token-0123456789"
@@ -812,7 +808,6 @@ private let sharingStatus: JSONValue = [
     #expect(ComputerUseShortcut.keys(for: "invalid", os: .macOS) == ["⌃", "⌥", "⌘", "."])
   }
 }
-
 private final class FakeAdminChannel: HostChannel, @unchecked Sendable {
   struct Call {
     let method: String

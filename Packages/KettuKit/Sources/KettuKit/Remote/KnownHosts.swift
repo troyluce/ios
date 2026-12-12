@@ -1,10 +1,15 @@
 import CryptoKit
+
 import Foundation
-import os
+
 import os
 
-/// Per-host relay route preference controlling how a host picks between owner-hosted and official
-/// Kettu relays when both are available.
+/// A host this device can connect to: its name, the public key the handshake checks, and where it
+/// was last reachable.
+
+/// The hosts this device knows, kept in a file in the app's container that the system protects
+/// until the device is first unlocked.
+
 public enum RelayRoutePreference: String, Codable, Hashable, Sendable, CaseIterable {
   /// Automatically pick the fastest available relay path (default).
   case auto
@@ -13,9 +18,6 @@ public enum RelayRoutePreference: String, Codable, Hashable, Sendable, CaseItera
   /// Prefer official Kettu relays when enabled and signed in.
   case official
 }
-
-/// A host this device can connect to: its name, the public key the handshake checks, and where it
-/// was last reachable.
 public struct KnownHost: Codable, Hashable, Sendable, Identifiable {
   public var name: String
   /// The host's X25519 public key, 32 bytes.
@@ -107,9 +109,6 @@ public struct KnownHost: Codable, Hashable, Sendable, Identifiable {
   /// The id the host's notifications name it by, which is its id on the relay.
   public var signingId: String? { signingKey.map(Relay.hostId(publicKey:)) }
 }
-
-/// The hosts this device knows, kept in a file in the app's container that the system protects
-/// until the device is first unlocked.
 public final class KnownHostStore: Sendable {
   private struct File: Codable {
     var version = 1
@@ -165,7 +164,6 @@ public final class KnownHostStore: Sendable {
     }
   }
 }
-
 extension Logger {
   static let remote = Logger(subsystem: "sh.kettu.ios", category: "remote")
 }

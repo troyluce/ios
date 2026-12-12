@@ -1,10 +1,10 @@
 import Foundation
-import os
+
 import os
 
-/// A transport whose reader can let go of it without losing what is on its way, so a connection
-/// passes from one reader to the next: from the session to the standby when a move keeps it, and
-/// back when the standby takes the session over. It reads at most one message ahead.
+/// A relay connection kept beside the session's: the one a move left, until the host says it is
+/// the session's standby, and the standby itself. It carries no session messages, only pings,
+/// whose round trips it times, and it can take the session over at once.
 final class HandoffTransport: Transport {
   /// The read a reader let go of.
   struct Released: Error {}
@@ -37,7 +37,8 @@ final class HandoffTransport: Transport {
     startPump()
     return try await withTaskCancellationHandler {
       try await withCheckedThrowingContinuation { continuation in
-        let (ready, pump) = state.withLockUnchecked { state -> (Result<Data, any Error>?, CheckedContinuation<Void, Never>?) in
+        let (ready, pump) = state.withLockUnchecked {
+          state -> (Result<Data, any Error>?, CheckedContinuation<Void, Never>?) in
           if !state.ready.isEmpty {
             let message = state.ready.removeFirst()
             defer { if state.ready.isEmpty { state.pump = nil } }
@@ -124,10 +125,6 @@ final class HandoffTransport: Transport {
     }
   }
 }
-
-/// A relay connection kept beside the session's: the one a move left, until the host says it is
-/// the session's standby, and the standby itself. It carries no session messages, only pings,
-/// whose round trips it times, and it can take the session over at once.
 final class AsideConnection: Sendable {
   enum Event: Sendable {
     /// A ping's round trip on this connection.

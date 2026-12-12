@@ -1,8 +1,14 @@
 import Foundation
-import os
 
 /// 支持候选路径回退并缓存命中路径的分片媒体读取器。
 /// 视频流与大文件导出会连续发起多次字节范围 `media.read`，缓存首次成功命中的候选路径可避免每个分片重复试探失败候选。
+import os
+
+/// 轻量级媒体可用性探测结果。
+
+/// 全屏媒体查看器的去重、过滤与探测调度纯逻辑。
+
+/// 单个视频资源加载请求的不可变规格（在 AVFoundation 代理队列同步提取，避免跨线程读取请求对象）。
 public final class MediaRangeReader: Sendable {
   private let client: HostClient
   private let projectPath: String
@@ -42,8 +48,6 @@ public final class MediaRangeReader: Sendable {
     return outcome.read
   }
 }
-
-/// 轻量级媒体可用性探测结果。
 public enum MediaAvailability: Equatable, Sendable {
   /// 主机已授权并确认文件存在且类型有效。
   case available
@@ -60,8 +64,6 @@ public enum MediaAvailability: Equatable, Sendable {
     }
   }
 }
-
-/// 全屏媒体查看器的去重、过滤与探测调度纯逻辑。
 public enum MediaViewerOrder {
   /// 按等价键去重媒体列表；保留首次出现顺序。
   public static func deduplicate<Item, Key: Hashable>(
@@ -200,8 +202,6 @@ public enum MediaViewerOrder {
     }
   }
 }
-
-/// 单个视频资源加载请求的不可变规格（在 AVFoundation 代理队列同步提取，避免跨线程读取请求对象）。
 public struct VideoRangeRequest: Equatable, Sendable {
   public var offset: Int
   /// 请求结束偏移（开区间）；`nil` 表示读取到文件末尾。

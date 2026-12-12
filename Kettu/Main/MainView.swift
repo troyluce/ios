@@ -1,8 +1,53 @@
 import KettuKit
-import SwiftUI
 
 /// The iPhone's tabs and the iPad sidebar's sections. You is pushed from the account's picture,
 /// with the computers under it; Bots are reached from Home's row.
+import SwiftUI
+
+/// A page any section's stack can push.
+
+/// The tabs on iPhone, each with its own stack; on iPad the sections and the session list in a
+/// sidebar beside the page, with New session as a sheet.
+
+/// The note after Kettu quit unexpectedly, once: Report a problem, or close it.
+
+/// The iPhone's tabs: Sessions, Artifacts, Routines and Usage as line icons, each with its own
+/// stack, and New session as the separate round button. No tab carries a count: the request bar
+/// over the tab bar says what waits, on every tab's root.
+
+/// A section's navigation stack, with the pages every section can push; a pushed page covers the
+/// tab bar.
+
+/// The page a route names.
+
+/// What the iPad's sidebar selects: a section, or a session in its list.
+
+/// Adaptive 2- and 3-column shell (`g14-tablet`) for iPad and unfolded iPhone Duo:
+/// - Wide landscape (`>= 1100pt`): Sidebar (320pt Home / 360pt You) + Detail + Workbench (402pt) all docked.
+/// - Medium regular (`820..<1100pt`, e.g. unfolded iPhone Duo landscape 951pt / iPad 11" portrait 834pt):
+///   2-column docked layout — Sidebar (296pt / 320pt) + Detail, automatically yielding the sidebar when
+///   Workbench (360pt) docks beside Detail so the center pane stays spacious.
+/// - Compact regular (`< 820pt`, e.g. unfolded iPhone Duo portrait 669pt / iPad half split):
+///   Collapsible slide-over drawer sidebar + floating trailing Workbench card.
+/// - Artifact viewer: automatically expands full-screen, restoring sidebar and Workbench on exit.
+
+/// Desktop-grade empty detail pane shown beside the docked `TabletSidebar` when `Sessions` is
+/// active with no session selected, eliminating duplicate Home chrome while offering a quick
+/// `New session` CTA and a single-line Overview shortcut when requests wait.
+
+/// Reference-backed sidebar toggle trigger passed through the environment to native detail-pane
+/// toolbars without causing SwiftUI closure-invalidation warnings.
+
+/// Leading toolbar item in regular-width split layout (`SplitMain`): shows the native sidebar
+/// toggle button on detail-column root pages (matching native Liquid Glass chrome and avoiding
+/// collisions with selection buttons) or the account avatar in standalone split fallbacks.
+
+/// New session, for the pages that offer it in their bar.
+
+/// Search, top-right on the sessions' lists.
+
+/// Hosts Workstream 3's live `SessionWorkbenchView` inside iPad Column 3, maintaining its own
+/// `PanelSummary` subscription and forwarding session actions to the active `SessionScreen`.
 enum AppSection: Hashable, CaseIterable {
   case sessions, artifacts, routines, usage
 
@@ -25,8 +70,6 @@ enum AppSection: Hashable, CaseIterable {
     }
   }
 }
-
-/// A page any section's stack can push.
 enum AppRoute: Hashable {
   case session(SessionRef)
   /// A session's side-panel page (files, changes, sub-sessions, board, etc.) pushed on the root stack.
@@ -127,9 +170,6 @@ enum AppRoute: Hashable {
     }
   }
 }
-
-/// The tabs on iPhone, each with its own stack; on iPad the sections and the session list in a
-/// sidebar beside the page, with New session as a sheet.
 struct MainView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.horizontalSizeClass) private var sizeClass
@@ -206,7 +246,6 @@ struct MainView: View {
     }
   }
 }
-
 extension MainView {
   /// Changes with each share the inbox hands over.
   private var sharedKey: String? {
@@ -240,8 +279,6 @@ extension MainView {
     }
   }
 }
-
-/// The note after Kettu quit unexpectedly, once: Report a problem, or close it.
 private struct CrashNotice: View {
   @Environment(AppModel.self) private var app
 
@@ -281,10 +318,6 @@ private struct CrashNotice: View {
     .kettuGlass(in: RoundedRectangle(cornerRadius: 20, style: .continuous), fallback: .tray)
   }
 }
-
-/// The iPhone's tabs: Sessions, Artifacts, Routines and Usage as line icons, each with its own
-/// stack, and New session as the separate round button. No tab carries a count: the request bar
-/// over the tab bar says what waits, on every tab's root.
 private struct TabsMain: View {
   private enum Choice: Hashable {
     case section(AppSection)
@@ -300,46 +333,46 @@ private struct TabsMain: View {
     let inset = !RequestBarPlace.inTabBar
     Group {
       if #available(iOS 18.0, *) {
-TabView(selection: $tab) {
-      Tab(value: Choice.section(.sessions)) {
-        SectionStack(section: .sessions) { HomeView().requestBarInset(inset) }
-      } label: {
-        Self.icon(.sessions, "Sessions")
-      }
-      Tab(value: Choice.section(.artifacts)) {
-        SectionStack(section: .artifacts) { ArtifactsView().requestBarInset(inset) }
-      } label: {
-        Self.icon(.artifacts, "Artifacts")
-      }
-      Tab(value: Choice.section(.routines)) {
-        SectionStack(section: .routines) { RoutinesView(root: true).requestBarInset(inset) }
-      } label: {
-        Self.icon(.routines, "Routines")
-      }
-      Tab(value: Choice.section(.usage)) {
-        SectionStack(section: .usage) { UsageView().requestBarInset(inset) }
-      } label: {
-        Self.icon(.usage, "Usage")
-      }
-      // New session is the separate round button and never stays chosen.
-      Tab(value: Choice.newSession, role: Self.separate) {
-        Color.clear
-      } label: {
-        Self.icon(.newSession, "New session")
-      }
-    }
+        TabView(selection: $tab) {
+          Tab(value: Choice.section(.sessions)) {
+            SectionStack(section: .sessions) { HomeView().requestBarInset(inset) }
+          } label: {
+            Self.icon(.sessions, "Sessions")
+          }
+          Tab(value: Choice.section(.artifacts)) {
+            SectionStack(section: .artifacts) { ArtifactsView().requestBarInset(inset) }
+          } label: {
+            Self.icon(.artifacts, "Artifacts")
+          }
+          Tab(value: Choice.section(.routines)) {
+            SectionStack(section: .routines) { RoutinesView(root: true).requestBarInset(inset) }
+          } label: {
+            Self.icon(.routines, "Routines")
+          }
+          Tab(value: Choice.section(.usage)) {
+            SectionStack(section: .usage) { UsageView().requestBarInset(inset) }
+          } label: {
+            Self.icon(.usage, "Usage")
+          }
+          // New session is the separate round button and never stays chosen.
+          Tab(value: Choice.newSession, role: Self.separate) {
+            Color.clear
+          } label: {
+            Self.icon(.newSession, "New session")
+          }
+        }
       } else {
-TabView(selection: $tab) {
-      SectionStack(section: .sessions) { HomeView().requestBarInset(inset) }
-        .tabItem { Self.icon(.sessions, "Sessions") }.tag(Choice.section(.sessions))
-      SectionStack(section: .artifacts) { ArtifactsView().requestBarInset(inset) }
-        .tabItem { Self.icon(.artifacts, "Artifacts") }.tag(Choice.section(.artifacts))
-      SectionStack(section: .routines) { RoutinesView(root: true).requestBarInset(inset) }
-        .tabItem { Self.icon(.routines, "Routines") }.tag(Choice.section(.routines))
-      SectionStack(section: .usage) { UsageView().requestBarInset(inset) }
-        .tabItem { Self.icon(.usage, "Usage") }.tag(Choice.section(.usage))
-      Color.clear.tabItem { Self.icon(.newSession, "New session") }.tag(Choice.newSession)
-    }
+        TabView(selection: $tab) {
+          SectionStack(section: .sessions) { HomeView().requestBarInset(inset) }
+            .tabItem { Self.icon(.sessions, "Sessions") }.tag(Choice.section(.sessions))
+          SectionStack(section: .artifacts) { ArtifactsView().requestBarInset(inset) }
+            .tabItem { Self.icon(.artifacts, "Artifacts") }.tag(Choice.section(.artifacts))
+          SectionStack(section: .routines) { RoutinesView(root: true).requestBarInset(inset) }
+            .tabItem { Self.icon(.routines, "Routines") }.tag(Choice.section(.routines))
+          SectionStack(section: .usage) { UsageView().requestBarInset(inset) }
+            .tabItem { Self.icon(.usage, "Usage") }.tag(Choice.section(.usage))
+          Color.clear.tabItem { Self.icon(.newSession, "New session") }.tag(Choice.newSession)
+        }
       }
     }
     // The chosen tab is ink on the selected gray, as in the frames; the pages keep the blue tint.
@@ -428,9 +461,6 @@ TabView(selection: $tab) {
     return Image(uiImage: image).accessibilityLabel(label)
   }
 }
-
-/// A section's navigation stack, with the pages every section can push; a pushed page covers the
-/// tab bar.
 struct SectionStack<Root: View>: View {
   let section: AppSection
   @ViewBuilder let root: () -> Root
@@ -445,8 +475,6 @@ struct SectionStack<Root: View>: View {
     .tint(Palette.control)
   }
 }
-
-/// The page a route names.
 struct RouteView: View {
   let route: AppRoute
   @Environment(AppModel.self) private var app
@@ -565,21 +593,10 @@ struct RouteView: View {
     }
   }
 }
-
-/// What the iPad's sidebar selects: a section, or a session in its list.
 enum SidebarItem: Hashable {
   case section(AppSection)
   case session(SessionRef)
 }
-
-/// Adaptive 2- and 3-column shell (`g14-tablet`) for iPad and unfolded iPhone Duo:
-/// - Wide landscape (`>= 1100pt`): Sidebar (320pt Home / 360pt You) + Detail + Workbench (402pt) all docked.
-/// - Medium regular (`820..<1100pt`, e.g. unfolded iPhone Duo landscape 951pt / iPad 11" portrait 834pt):
-///   2-column docked layout — Sidebar (296pt / 320pt) + Detail, automatically yielding the sidebar when
-///   Workbench (360pt) docks beside Detail so the center pane stays spacious.
-/// - Compact regular (`< 820pt`, e.g. unfolded iPhone Duo portrait 669pt / iPad half split):
-///   Collapsible slide-over drawer sidebar + floating trailing Workbench card.
-/// - Artifact viewer: automatically expands full-screen, restoring sidebar and Workbench on exit.
 private struct SplitMain: View {
   @Environment(AppModel.self) private var app
   @State private var workbench = TabletWorkbenchState()
@@ -920,10 +937,6 @@ private struct SplitMain: View {
     app.selection = next
   }
 }
-
-/// Desktop-grade empty detail pane shown beside the docked `TabletSidebar` when `Sessions` is
-/// active with no session selected, eliminating duplicate Home chrome while offering a quick
-/// `New session` CTA and a single-line Overview shortcut when requests wait.
 private struct SplitSessionsEmptyView: View {
   @Environment(AppModel.self) private var app
 
@@ -1008,9 +1021,6 @@ private struct SplitSessionsEmptyView: View {
     }
   }
 }
-
-/// Reference-backed sidebar toggle trigger passed through the environment to native detail-pane
-/// toolbars without causing SwiftUI closure-invalidation warnings.
 @MainActor
 final class SplitSidebarToggle {
   var action: (() -> Void)?
@@ -1019,7 +1029,6 @@ final class SplitSidebarToggle {
     action?()
   }
 }
-
 extension EnvironmentValues {
   /// True inside `SplitMain` (`NavigationSplitView`), even in columns whose local
   /// `horizontalSizeClass` is overridden to `.compact` (such as the sidebar column or narrow
@@ -1040,10 +1049,6 @@ extension EnvironmentValues {
   /// in the native `.topBarLeading` navigation toolbar rather than floating an overlay over it.
   @Entry var splitSidebarToggle: SplitSidebarToggle? = nil
 }
-
-/// Leading toolbar item in regular-width split layout (`SplitMain`): shows the native sidebar
-/// toggle button on detail-column root pages (matching native Liquid Glass chrome and avoiding
-/// collisions with selection buttons) or the account avatar in standalone split fallbacks.
 struct AccountToolbarItem: ToolbarContent {
   /// Which split column owns this toolbar entry.
   enum Column {
@@ -1083,7 +1088,6 @@ struct AccountToolbarItem: ToolbarContent {
     }
   }
 }
-
 struct SettingsButton: View {
   @Environment(AppModel.self) private var app
 
@@ -1100,8 +1104,6 @@ struct SettingsButton: View {
     .accessibilityLabel("You")
   }
 }
-
-/// New session, for the pages that offer it in their bar.
 struct NewSessionButton: View {
   @Environment(AppModel.self) private var app
 
@@ -1114,8 +1116,6 @@ struct NewSessionButton: View {
     .accessibilityLabel("New session")
   }
 }
-
-/// Search, top-right on the sessions' lists.
 struct SearchButton: View {
   @Environment(AppModel.self) private var app
 
@@ -1128,9 +1128,6 @@ struct SearchButton: View {
     .accessibilityLabel("Search")
   }
 }
-
-/// Hosts Workstream 3's live `SessionWorkbenchView` inside iPad Column 3, maintaining its own
-/// `PanelSummary` subscription and forwarding session actions to the active `SessionScreen`.
 private struct TabletSessionWorkbenchGrid: View {
   let session: SessionModel
   let onSelectPanel: (WorkbenchPanel) -> Void

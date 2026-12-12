@@ -1,9 +1,10 @@
 import Foundation
+
 import os
 
+/// Both ends of an in-process connection, as the in-process host and the channel use it.
 @testable import KettuKit
 
-/// Both ends of an in-process connection, as the in-process host and the channel use it.
 final class MemoryTransport: Transport {
   private struct State {
     var messages: [Data] = []
@@ -14,7 +15,8 @@ final class MemoryTransport: Transport {
   private let state = OSAllocatedUnfairLock(uncheckedState: State())
   private let peer = OSAllocatedUnfairLock<MemoryTransport?>(uncheckedState: nil)
   /// While paused, a stream waiting for the transport to drain waits until `resume()`.
-  private let draining = OSAllocatedUnfairLock<(paused: Bool, waiting: [CheckedContinuation<Void, Never>])>(uncheckedState: (false, []))
+  private let draining = OSAllocatedUnfairLock<(paused: Bool, waiting: [CheckedContinuation<Void, Never>])>(
+    uncheckedState: (false, []))
 
   func pause() { draining.withLockUnchecked { $0.paused = true } }
 

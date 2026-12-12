@@ -90,7 +90,9 @@ extension View {
   @ViewBuilder func mediaZoomTransition(_ target: MediaTarget, in namespace: Namespace.ID) -> some View {
     if #available(iOS 18.0, *) {
       navigationTransition(.zoom(sourceID: target.items[target.index].source, in: namespace))
-    } else { self }
+    } else {
+      self
+    }
   }
 }
 

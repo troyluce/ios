@@ -1,13 +1,15 @@
 import Foundation
-import os
+
 import Testing
 
-@testable import KettuKit
+import os
 
 // Settings › Memory's calls as the agent host reads them (`src/shared/agent-host.ts`) and their
 // results as `src/shared/memory.ts` shapes them.
 
 /// Answers each request with the result given for its method, and keeps what was asked.
+@testable import KettuKit
+
 private final class RecordingChannel: HostChannel {
   private let results: [String: JSONValue]
   private let asked = OSAllocatedUnfairLock<[(String, JSONValue)]>(uncheckedState: [])
@@ -25,20 +27,17 @@ private final class RecordingChannel: HostChannel {
 
   func messages() -> AsyncStream<ChannelMessage> { AsyncStream { $0.finish() } }
 }
-
 private let agentEntry: JSONValue = [
   "id": "report-tests-need-a-fresh-database", "title": "Report tests need a fresh database",
   "description": "Reset habits_test before pnpm test:report; the shared one drifts",
   "body": "Run `pnpm db:reset --test` first.\n\n- Then `pnpm test:report`.", "createdAt": 1_763_100_000_000,
   "updatedAt": 1_763_200_000_000, "source": ["agentId": "claude-code", "sessionId": "s_01"],
 ]
-
 private let userEntry: JSONValue = [
   "id": "reply-in-simplified-chinese", "title": "Reply in Simplified Chinese",
   "description": "Chat replies are Chinese; code stays English", "body": "", "createdAt": 1_763_000_000_000,
   "updatedAt": 1_763_000_000_500, "source": ["agentId": nil, "sessionId": nil],
 ]
-
 private let overview: JSONValue = [
   "enabled": true, "global": [userEntry],
   "projects": [
@@ -47,7 +46,6 @@ private let overview: JSONValue = [
   ],
   "importable": 75,
 ]
-
 private let scan: JSONValue = [
   "sources": [
     [
@@ -65,7 +63,6 @@ private let scan: JSONValue = [
     ],
   ]
 ]
-
 @Suite struct MemoryDecoding {
   @Test func readsTheOverviewWithItsEntriesAndProjects() throws {
     let read: MemoryOverview = try overview.decode()
@@ -113,7 +110,6 @@ private let scan: JSONValue = [
     #expect(MemoryRefusal(CancellationError()) == nil)
   }
 }
-
 @Suite struct MemoryRequests {
   @Test func readsTheOverviewAndALayerByScope() async throws {
     let channel = RecordingChannel(["memory.overview": overview, "memory.list": [agentEntry]])

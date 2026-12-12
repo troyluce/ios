@@ -1,8 +1,8 @@
 import Foundation
-import os
+
 import Testing
 
-@testable import KettuKit
+import os
 
 /// A host in the same process: the Noise IK responder, or the IKpsk1 one for its open pairing
 /// code, the welcome, and requests answered as the host protocol does, over memory transports.
@@ -10,6 +10,12 @@ import Testing
 /// tests talk on. Speaking version 2, it keeps each device's session through a drop: what it sends
 /// is numbered and kept until acknowledged, and a hello that resumes the session gets again what
 /// came after its count.
+@testable import KettuKit
+
+/// Bytes that differ from one to the next, as the hosts' channel tests fill them.
+
+/// The messages a channel yields, kept as they come.
+
 actor TestHost {
   enum Greeting: Sendable {
     case welcome
@@ -710,13 +716,9 @@ actor TestHost {
     }
   }
 }
-
-/// Bytes that differ from one to the next, as the hosts' channel tests fill them.
 func pattern(_ count: Int) -> Data {
   Data((0..<count).map { UInt8(truncatingIfNeeded: $0 * 31 + 7) })
 }
-
-/// The messages a channel yields, kept as they come.
 final class Recorder: Sendable {
   private final class Messages: Sendable {
     let list = OSAllocatedUnfairLock<[ChannelMessage]>(uncheckedState: [])
@@ -801,7 +803,6 @@ final class Recorder: Sendable {
     }
   }
 }
-
 func waitFor(_ condition: @Sendable () async -> Bool) async throws {
   let deadline = ContinuousClock.now + .seconds(2)
   while !(await condition()) {
@@ -812,7 +813,6 @@ func waitFor(_ condition: @Sendable () async -> Bool) async throws {
     try await Task.sleep(for: .milliseconds(5))
   }
 }
-
 var fastTiming: RemoteChannel.Timing {
   var timing = RemoteChannel.Timing()
   timing.attempt = .seconds(2)
@@ -824,7 +824,6 @@ var fastTiming: RemoteChannel.Timing {
   timing.probe = .milliseconds(500)
   return timing
 }
-
 struct Setup {
   let host = TestHost()
   let device = NoiseKeyPair()
@@ -850,7 +849,6 @@ struct Setup {
       })
   }
 }
-
 @Suite struct RemoteChannels {
   @Test func saysHelloThenCarriesRequestsErrorsAndEvents() async throws {
     let setup = await Setup()
@@ -1379,7 +1377,6 @@ struct Setup {
     await channel.stop()
   }
 }
-
 extension Setup {
   var storeFile: URL { store.file }
 }

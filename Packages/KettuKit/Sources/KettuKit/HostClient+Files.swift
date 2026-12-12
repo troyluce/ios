@@ -1,5 +1,10 @@
 import Foundation
+
 import os
+
+/// The saved file's new SHA-256 version and byte length returned by `files.write`.
+
+/// Byte limits matching `src/shared/files.ts` for inline editing.
 
 extension HostClient {
   public func files(_ projectPath: String) async throws -> FileList {
@@ -114,8 +119,6 @@ extension HostClient {
     try await send("files.delete", .object(params))
   }
 }
-
-/// The saved file's new SHA-256 version and byte length returned by `files.write`.
 public struct FileWritten: Codable, Hashable, Sendable {
   public var version: String
   public var size: Int
@@ -125,8 +128,6 @@ public struct FileWritten: Codable, Hashable, Sendable {
     self.size = size
   }
 }
-
-/// Byte limits matching `src/shared/files.ts` for inline editing.
 public enum FileWriteLimits {
   public static let textBytes = 1024 * 1024
   public static let htmlBytes = 10_000_000
@@ -139,7 +140,6 @@ public enum FileWriteLimits {
     return textBytes
   }
 }
-
 extension HostRequestError {
   /// True when `files.write`, `files.create`, or `files.rename` rejected due to version or name conflict.
   public var isFileConflict: Bool { code == "conflict" }

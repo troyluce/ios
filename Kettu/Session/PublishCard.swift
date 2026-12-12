@@ -1,5 +1,4 @@
 import KettuKit
-import SwiftUI
 
 /// An agent asks to publish a folder to the Kettu Marketplace, as a new listing or a new version,
 /// or to unlist one: what the desktop's card asks, laid out for the phone's width. Who sees a new
@@ -7,6 +6,25 @@ import SwiftUI
 /// with a dock, the dock holds only the answers and sends what the card holds. Publish uploads
 /// with the computer's sign-in; Not now keeps a draft and uploads nothing. The same card confirms
 /// a folder checked from Published, where Publish publishes it.
+import SwiftUI
+
+/// What the user changed on a waiting card, by the request's id, shared by the card in the thread
+/// and the dock that sends it.
+
+/// The listing's line (`.pub-item`): its tile, name and kind, and its version, old to new for a
+/// new version, on the subtle ground.
+
+/// The agents an install works with: a plugin's harness, the agents that do a workflow's steps,
+/// else every agent Kettu runs.
+
+/// A labelled field of the card: its label over what can be changed.
+
+/// A fact of the card (`.ptab2` row): its label in an 82-point column, what it says beside it.
+
+/// The card's facts, a hairline between each two.
+
+/// A Marketplace card once answered: on its way, done, refused with its problems, or kept as a
+/// draft.
 struct PublishCard: View {
   typealias Send = (
     MarketPublishEntry.Decision, MarketPublishEntry.Visibility?, String?, String?
@@ -418,9 +436,6 @@ struct PublishCard: View {
     }
   }
 }
-
-/// What the user changed on a waiting card, by the request's id, shared by the card in the thread
-/// and the dock that sends it.
 @MainActor @Observable final class PublishDrafts {
   struct Draft {
     var visibility: MarketPublishEntry.Visibility
@@ -439,9 +454,6 @@ struct PublishCard: View {
         handle: entry.suggestedPublisher ?? "")
   }
 }
-
-/// The listing's line (`.pub-item`): its tile, name and kind, and its version, old to new for a
-/// new version, on the subtle ground.
 private struct PublishListing: View {
   let entry: MarketPublishEntry
 
@@ -473,9 +485,6 @@ private struct PublishListing: View {
     .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
   }
 }
-
-/// The agents an install works with: a plugin's harness, the agents that do a workflow's steps,
-/// else every agent Kettu runs.
 private struct WorksWith: View {
   let item: MarketPublishEntry.Item
 
@@ -498,8 +507,6 @@ private struct WorksWith: View {
     return String(localized: "Every agent")
   }
 }
-
-/// A labelled field of the card: its label over what can be changed.
 private struct PublishField<Content: View>: View {
   let label: Text
   @ViewBuilder var content: Content
@@ -511,8 +518,6 @@ private struct PublishField<Content: View>: View {
     }
   }
 }
-
-/// A fact of the card (`.ptab2` row): its label in an 82-point column, what it says beside it.
 private struct PublishFact<Content: View>: View {
   let label: Text
   @ViewBuilder var content: Content
@@ -529,8 +534,6 @@ private struct PublishFact<Content: View>: View {
     .padding(.horizontal, 1)
   }
 }
-
-/// The card's facts, a hairline between each two.
 private struct PublishFacts<Content: View>: View {
   @ViewBuilder var content: Content
 
@@ -546,7 +549,6 @@ private struct PublishFacts<Content: View>: View {
     }
   }
 }
-
 extension View {
   /// A field's box on the card: white with a hairline, red when its value can't go.
   fileprivate func publishBox(invalid: Bool = false) -> some View {
@@ -561,7 +563,6 @@ extension View {
         shape.strokeBorder(invalid ? Palette.dangerStrong.opacity(0.7) : Palette.line, lineWidth: invalid ? 1 : 0.5))
   }
 }
-
 extension MarketPublishEntry.Visibility {
   var title: String {
     switch self {
@@ -579,7 +580,6 @@ extension MarketPublishEntry.Visibility {
     }
   }
 }
-
 extension MarketPublishEntry.Adds {
   /// What the group adds, as the desktop's card names it.
   func title(workflow: Bool) -> String {
@@ -597,9 +597,6 @@ extension MarketPublishEntry.Adds {
     }
   }
 }
-
-/// A Marketplace card once answered: on its way, done, refused with its problems, or kept as a
-/// draft.
 struct PublishLine: View {
   let entry: MarketPublishEntry
   let model: SessionModel

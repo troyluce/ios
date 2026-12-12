@@ -1,8 +1,13 @@
 import KettuKit
-import SwiftUI
 
 /// What narrows the figures besides the range: the computer, with each one's tokens today; the
 /// agent, with each one's amount in the range; where the figures come from; and what they count.
+import SwiftUI
+
+/// A sheet's list of choices (`.opt-l`): white rows on one card, a hairline between them from
+/// after the icon.
+
+/// A choice in an `OptionList`: its mark, its name, its amount and a check while chosen.
 struct UsageFilterSheet: View {
   @Bindable var model: UsagePageModel
   /// The computers the page shows, whose agents it lists.
@@ -152,9 +157,6 @@ struct UsageFilterSheet: View {
       .padding(.top, 8)
   }
 }
-
-/// A sheet's list of choices (`.opt-l`): white rows on one card, a hairline between them from
-/// after the icon.
 struct OptionList<Content: View>: View {
   @ViewBuilder var content: Content
 
@@ -171,8 +173,6 @@ struct OptionList<Content: View>: View {
     .raised(.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
   }
 }
-
-/// A choice in an `OptionList`: its mark, its name, its amount and a check while chosen.
 struct OptionRow<Lead: View, Title: View>: View {
   let on: Bool
   var dim = false

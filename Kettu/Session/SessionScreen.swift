@@ -1,16 +1,62 @@
 import KettuKit
+
 import SwiftUI
-import UIKit
 
 /// One session: the title, its plan and the panel in the bar, the conversation, and the composer
 /// at the keyboard.
 /// Scroll state nothing observes, read and written only in the gesture and end-of-thread callbacks,
 /// so a change of scroll phase does not redraw the whole screen.
+import UIKit
+
+/// A menu that opens from the session's bar.
+
+/// Runs one eased scroll to the end at a time: output that comes while one runs is caught up when
+/// it ends, so a reply being written does not restart the ease with every update.
+
+/// The session menu's Delete, which asks first and closes the session once it is gone.
+
+/// Whether the view is in a window, which on iPhone is whether it is on screen. SwiftUI's
+/// `onDisappear` is not that: from the second session pushed from the list on, it runs for the new
+/// screen right after its `onAppear`, while the screen stays in front. While the view lives, in
+/// front or under a screen pushed over it, it holds the session's thread, so going back finds the
+/// thread where it was left.
+
+/// The outline's list over the thread. A view of its own, so the message being read, which changes
+/// as the thread scrolls, redraws the list only while it is open and never the session screen.
+
+// MARK: - SessionScreen modifier groups
+// Concrete, non-generic ViewModifiers keep Swift's mangled generic depth bounded so instantiating
+// `SessionScreen.body` never overflows the main-thread stack in `TypeDecoder::decodeMangledType`.
+
+/// Viewport measurements, system bar visibility, and edge-pop support for `SessionScreen`.
+
+/// Floating bar menus (session, viewers, panel) and flashed status pill overlays.
+
+/// Session identity reset, bottom toast/failure feedback overlays, and keyboard inset anchoring.
+
+/// Primary item-driven sheets presented from session links and menu actions.
+
+/// Secondary session sheets and reply link-handling environments.
+
+/// Extended session sheets (Workbench, Outline, Native Branches, Export, Delegate, Fork Choice).
+
+/// Wires iPadOS/iOS hardware keyboard shortcut notifications to the active `SessionScreen`.
+
+/// Async session subscriptions (devices, reply runs, step info, workflow suggestions, panel summary).
+
+/// Full-screen media viewer, fork routing, window visibility tracking, and delete alert.
+
+/// 对话级悬浮层（跳底胶囊、顶部悬浮条栈、历史加载指示、大纲进度条与列表）。
+
+/// Appearance, environment values, and container probe for the conversation `List`.
+
+/// Scroll geometry, phase tracking, and iOS 18 top-bar ground fallback for the conversation `List`.
+
+/// Thread pagination, search reveal, live update auto-follow, and keyboard reveal sync for the `List`.
 private final class ScrollTracking {
   var dragging = false
   var phase: KettuScrollPhase = .idle
 }
-
 struct SessionScreen: View {
   let model: SessionModel
   /// Optional Bot header configuration when presenting a Bot's main coordinator conversation.
@@ -1792,14 +1838,9 @@ struct SessionScreen: View {
     model.host.agents.first { $0.id == summary.agentId }?.capabilities?.forkSession != false
   }
 }
-
-/// A menu that opens from the session's bar.
 private enum BarMenu {
   case session, panel, viewers
 }
-
-/// Runs one eased scroll to the end at a time: output that comes while one runs is caught up when
-/// it ends, so a reply being written does not restart the ease with every update.
 private final class FollowPace {
   static let ease = 0.16
   private var until = ContinuousClock.now
@@ -1848,8 +1889,6 @@ private final class FollowPace {
     until = ContinuousClock.now + duration
   }
 }
-
-/// The session menu's Delete, which asks first and closes the session once it is gone.
 private struct DeleteFromTitle: ViewModifier {
   @Binding var isPresented: Bool
   let host: HostModel
@@ -1864,12 +1903,6 @@ private struct DeleteFromTitle: ViewModifier {
     }
   }
 }
-
-/// Whether the view is in a window, which on iPhone is whether it is on screen. SwiftUI's
-/// `onDisappear` is not that: from the second session pushed from the list on, it runs for the new
-/// screen right after its `onAppear`, while the screen stays in front. While the view lives, in
-/// front or under a screen pushed over it, it holds the session's thread, so going back finds the
-/// thread where it was left.
 private struct WindowPresence: UIViewRepresentable {
   let app: AppModel
   let screen: UUID
@@ -1953,9 +1986,6 @@ private struct WindowPresence: UIViewRepresentable {
     }
   }
 }
-
-/// The outline's list over the thread. A view of its own, so the message being read, which changes
-/// as the thread scrolls, redraws the list only while it is open and never the session screen.
 private struct OutlineListLayer: View {
   let rows: [OutlineRow]
   let track: OutlineTrack
@@ -2008,12 +2038,6 @@ private struct OutlineListLayer: View {
     }
   }
 }
-
-// MARK: - SessionScreen modifier groups
-// Concrete, non-generic ViewModifiers keep Swift's mangled generic depth bounded so instantiating
-// `SessionScreen.body` never overflows the main-thread stack in `TypeDecoder::decodeMangledType`.
-
-/// Viewport measurements, system bar visibility, and edge-pop support for `SessionScreen`.
 private struct SessionViewportChromeModifier: ViewModifier {
   @Binding var viewportMeasurement: SessionViewportMeasurement
   @Binding var viewportHeight: CGFloat
@@ -2060,8 +2084,6 @@ private struct SessionViewportChromeModifier: ViewModifier {
       }
   }
 }
-
-/// Floating bar menus (session, viewers, panel) and flashed status pill overlays.
 private struct SessionMenusOverlayModifier: ViewModifier {
   @Binding var menu: BarMenu?
   @Binding var menuPullRequests: Bool
@@ -2203,8 +2225,6 @@ private struct SessionMenusOverlayModifier: ViewModifier {
       }
   }
 }
-
-/// Session identity reset, bottom toast/failure feedback overlays, and keyboard inset anchoring.
 private struct SessionFeedbackAndKeyboardModifier: ViewModifier {
   let model: SessionModel
   let app: AppModel
@@ -2244,8 +2264,6 @@ private struct SessionFeedbackAndKeyboardModifier: ViewModifier {
       .background { KeyboardInsetAnchor(observer: keyboard).ignoresSafeArea() }
   }
 }
-
-/// Primary item-driven sheets presented from session links and menu actions.
 private struct SessionPrimarySheetsModifier: ViewModifier {
   let model: SessionModel
   @Binding var removingWorktree: SessionSummary?
@@ -2293,8 +2311,6 @@ private struct SessionPrimarySheetsModifier: ViewModifier {
       }
   }
 }
-
-/// Secondary session sheets and reply link-handling environments.
 private struct SessionSecondarySheetsModifier: ViewModifier {
   let model: SessionModel
   @Binding var pullRequest: PullRequestTarget?
@@ -2345,8 +2361,6 @@ private struct SessionSecondarySheetsModifier: ViewModifier {
       .environment(\.githubReferences, model.host.references)
   }
 }
-
-/// Extended session sheets (Workbench, Outline, Native Branches, Export, Delegate, Fork Choice).
 private struct SessionExtendedSheetsModifier: ViewModifier {
   let model: SessionModel
   let app: AppModel
@@ -2441,8 +2455,6 @@ private struct SessionExtendedSheetsModifier: ViewModifier {
       }
   }
 }
-
-/// Wires iPadOS/iOS hardware keyboard shortcut notifications to the active `SessionScreen`.
 private struct SessionKeyboardShortcutsModifier: ViewModifier {
   let model: SessionModel
   let isActiveScreen: Bool
@@ -2491,8 +2503,6 @@ private struct SessionKeyboardShortcutsModifier: ViewModifier {
       }
   }
 }
-
-/// Async session subscriptions (devices, reply runs, step info, workflow suggestions, panel summary).
 private struct SessionTasksModifier: ViewModifier {
   let model: SessionModel
   let app: AppModel
@@ -2566,8 +2576,6 @@ private struct SessionTasksModifier: ViewModifier {
       }
   }
 }
-
-/// Full-screen media viewer, fork routing, window visibility tracking, and delete alert.
 private struct SessionPresentationAndPresenceModifier: ViewModifier {
   let model: SessionModel
   let app: AppModel
@@ -2602,8 +2610,6 @@ private struct SessionPresentationAndPresenceModifier: ViewModifier {
       .modifier(DeleteFromTitle(isPresented: $deleting, host: model.host, summary: summary, deleted: onDeleted))
   }
 }
-
-/// 对话级悬浮层（跳底胶囊、顶部悬浮条栈、历史加载指示、大纲进度条与列表）。
 private struct SessionConversationOverlaysModifier: ViewModifier {
   let thread: ThreadState
   let model: SessionModel
@@ -2780,8 +2786,6 @@ private struct SessionConversationOverlaysModifier: ViewModifier {
     .animation(.easeOut(duration: 0.15), value: model.loadingOlder)
   }
 }
-
-/// Appearance, environment values, and container probe for the conversation `List`.
 private struct SessionListStyleModifier: ViewModifier {
   let model: SessionModel
   let hasSideChat: Bool
@@ -2824,8 +2828,6 @@ private struct SessionListStyleModifier: ViewModifier {
       }
   }
 }
-
-/// Scroll geometry, phase tracking, and iOS 18 top-bar ground fallback for the conversation `List`.
 private struct SessionListScrollModifier: ViewModifier {
   let scrollState: ScrollTracking
   let track: OutlineTrack
@@ -2910,8 +2912,6 @@ private struct SessionListScrollModifier: ViewModifier {
       #endif
   }
 }
-
-/// Thread pagination, search reveal, live update auto-follow, and keyboard reveal sync for the `List`.
 private struct SessionListSyncModifier: ViewModifier {
   let model: SessionModel
   let finder: SessionFinder

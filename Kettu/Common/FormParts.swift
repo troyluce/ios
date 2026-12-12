@@ -1,5 +1,4 @@
 import KettuKit
-import SwiftUI
 
 // What the pages under Settings share (`.screen.desk`, `.group`, `.group-h`, `.group-f`, `.frow`):
 // a `Form` drawn as the kit's groups on the gray ground, white cards of radius 18 with the hairline
@@ -9,6 +8,52 @@ import SwiftUI
 
 /// How tight a form's rows are: `.regular` is the kit's `.frow`, `.compact` the computer pages'
 /// `.group.c`, which hold many rows.
+import SwiftUI
+
+/// A section's footnote. A form's sections hand their footers over among their rows, so each footer
+/// carries this mark to be told apart and drawn under its card.
+
+/// A `Form` as the kit's groups. Each section becomes its label, a card of its rows and its
+/// footnote, as rows of a plain list, so the cards take the kit's radius and ring.
+
+/// A section's label (`.group-h`): 13.5 points, medium, in the tertiary gray.
+
+/// A section's footnote (`.group-f`): 13 points in the tertiary gray, 8 points under the card.
+
+/// A section's rows on one card; a bare row breaks the card around it.
+
+/// One row's share of a card (`.group`): radius 18 at the card's ends, the hairline ring with its
+/// soft shadow, and no edge where it meets the next row.
+
+/// A form row's label (`.frow`): the icon in the icon gray at 20 points in its column, 12 points
+/// before the title; the divider under the row starts 2 points before the title.
+
+/// A form row's value (`.frow .val`): 15 points in the secondary gray at the row's end.
+
+/// A section's title with how many rows it holds: "Online  2", the count in the faint gray.
+
+/// A section's title that names a computer, with its system's mark.
+
+/// A row that leaves the app for a web page or iOS Settings.
+
+/// One of a few choices; the chosen one carries the check.
+
+/// A row's value that opens a menu: the value, then the up-down mark.
+
+/// A destructive action alone in its section, centered in red.
+
+/// A row with a second line under its title, led by an icon.
+
+/// A row that stands in while its section reads from a computer or the account.
+
+/// A button's row drawn like a link's, with the chevron at its end, for one that opens a sheet.
+
+/// A form row that acts (`.frow.link`): the icon and the title in the primary blue.
+
+/// One of a few choices in a card (`.orow`): the radio at the left, the title, its note, and what
+/// the choice holds once chosen.
+
+/// A destructive form row (`.frow.danger`): the icon and the title in red.
 enum FormDensity {
   case regular, compact
 
@@ -19,14 +64,12 @@ enum FormDensity {
       ? Typography.scaled(16, relativeTo: .callout) : Typography.scaled(15.5, relativeTo: .callout)
   }
 }
-
 extension EnvironmentValues {
   @Entry var formDensity = FormDensity.regular
   /// Whether a form's leading marks take a 30 point column (`.group.w30`), for computer pages whose
   /// rows carry system logos and agent marks.
   @Entry var formWideIcons = false
 }
-
 @available(iOS 18.0, *)
 extension ContainerValues {
   @Entry var formBare = false
@@ -34,9 +77,6 @@ extension ContainerValues {
   @Entry var formRowFill: Color?
   @Entry var formFootnote = false
 }
-
-/// A section's footnote. A form's sections hand their footers over among their rows, so each footer
-/// carries this mark to be told apart and drawn under its card.
 struct FormFootnoteMark<Content: View>: View {
   @ViewBuilder var content: Content
 
@@ -44,7 +84,6 @@ struct FormFootnoteMark<Content: View>: View {
     VStack(alignment: .leading, spacing: 4) { content }.kettuFormFootnote()
   }
 }
-
 extension View {
   /// A page under Settings: its title small in the bar, on the gray ground.
   func formPage(_ title: Text, density: FormDensity = .regular, wideIcons: Bool = false) -> some View {
@@ -119,9 +158,6 @@ extension View {
     kettuFormRowFill(fill)
   }
 }
-
-/// A `Form` as the kit's groups. Each section becomes its label, a card of its rows and its
-/// footnote, as rows of a plain list, so the cards take the kit's radius and ring.
 struct DeskFormStyle: FormStyle {
   @ViewBuilder
   func makeBody(configuration: Configuration) -> some View {
@@ -132,7 +168,6 @@ struct DeskFormStyle: FormStyle {
     }
   }
 }
-
 @available(iOS 18.0, *)
 private struct DeskFormList<Content: View>: View {
   let content: Content
@@ -158,8 +193,6 @@ private struct DeskFormList<Content: View>: View {
     .contentMargins(.bottom, 28, for: .scrollContent)
   }
 }
-
-/// A section's label (`.group-h`): 13.5 points, medium, in the tertiary gray.
 private struct FormSectionLabel<Content: View>: View {
   @ViewBuilder var content: Content
 
@@ -173,8 +206,6 @@ private struct FormSectionLabel<Content: View>: View {
       .formPlainRow(EdgeInsets(top: 22, leading: 32, bottom: 8, trailing: 32))
   }
 }
-
-/// A section's footnote (`.group-f`): 13 points in the tertiary gray, 8 points under the card.
 private struct FormFootnote<Content: View>: View {
   @ViewBuilder var content: Content
 
@@ -187,8 +218,6 @@ private struct FormFootnote<Content: View>: View {
       .formPlainRow(EdgeInsets(top: 8, leading: 32, bottom: 0, trailing: 32))
   }
 }
-
-/// A section's rows on one card; a bare row breaks the card around it.
 @available(iOS 18.0, *)
 private struct FormCard: View {
   let rows: SubviewsCollection
@@ -222,16 +251,12 @@ private struct FormCard: View {
     }
   }
 }
-
 @available(iOS 18.0, *)
 extension FormCard {
   fileprivate static func breaks(_ row: Subview) -> Bool {
     row.containerValues.formBare || row.containerValues.formFootnote
   }
 }
-
-/// One row's share of a card (`.group`): radius 18 at the card's ends, the hairline ring with its
-/// soft shadow, and no edge where it meets the next row.
 private struct FormCardSlice: View {
   let first: Bool
   let last: Bool
@@ -252,15 +277,11 @@ private struct FormCardSlice: View {
       }
   }
 }
-
 extension View {
   fileprivate func formPlainRow(_ insets: EdgeInsets) -> some View {
     listRowInsets(insets).listRowBackground(Color.clear).listRowSeparator(.hidden)
   }
 }
-
-/// A form row's label (`.frow`): the icon in the icon gray at 20 points in its column, 12 points
-/// before the title; the divider under the row starts 2 points before the title.
 struct FormRowLabelStyle: LabelStyle {
   @Environment(\.formWideIcons) private var wide
   @ScaledMetric(relativeTo: .callout) private var iconSize: CGFloat = 20
@@ -277,8 +298,6 @@ struct FormRowLabelStyle: LabelStyle {
     }
   }
 }
-
-/// A form row's value (`.frow .val`): 15 points in the secondary gray at the row's end.
 struct FormValueStyle: LabeledContentStyle {
   func makeBody(configuration: Configuration) -> some View {
     HStack(spacing: 0) {
@@ -291,8 +310,6 @@ struct FormValueStyle: LabeledContentStyle {
     }
   }
 }
-
-/// A section's title with how many rows it holds: "Online  2", the count in the faint gray.
 struct CountedHeader: View {
   let title: Text
   let count: Int
@@ -305,8 +322,6 @@ struct CountedHeader: View {
     .accessibilityElement(children: .combine)
   }
 }
-
-/// A section's title that names a computer, with its system's mark.
 struct ComputerHeader: View {
   let info: HostInfo
   let name: String
@@ -321,8 +336,6 @@ struct ComputerHeader: View {
     .accessibilityElement(children: .combine)
   }
 }
-
-/// A row that leaves the app for a web page or iOS Settings.
 struct OutLink: View {
   let title: Text
   var icon: ImageResource?
@@ -351,8 +364,6 @@ struct OutLink: View {
     .foregroundStyle(.primary)
   }
 }
-
-/// One of a few choices; the chosen one carries the check.
 struct ChoiceRow: View {
   let title: Text
   var note: Text?
@@ -375,8 +386,6 @@ struct ChoiceRow: View {
     .accessibilityAddTraits(on ? .isSelected : [])
   }
 }
-
-/// A row's value that opens a menu: the value, then the up-down mark.
 struct MenuValue: View {
   let text: Text
 
@@ -388,8 +397,6 @@ struct MenuValue: View {
     .foregroundStyle(Palette.ink2)
   }
 }
-
-/// A destructive action alone in its section, centered in red.
 struct DestructiveRow: View {
   let title: Text
   let action: () -> Void
@@ -400,8 +407,6 @@ struct DestructiveRow: View {
     }
   }
 }
-
-/// A row with a second line under its title, led by an icon.
 struct TwoLineLabel: View {
   let title: Text
   var note: Text?
@@ -418,8 +423,6 @@ struct TwoLineLabel: View {
     }
   }
 }
-
-/// A row that stands in while its section reads from a computer or the account.
 struct FormLoadingRow: View {
   var body: some View {
     DotMatrix(phase: .chase, size: 18, tint: Palette.ink3)
@@ -427,8 +430,6 @@ struct FormLoadingRow: View {
       .accessibilityLabel(Text("Loading"))
   }
 }
-
-/// A button's row drawn like a link's, with the chevron at its end, for one that opens a sheet.
 struct ChevronRow<Content: View>: View {
   @ViewBuilder var content: Content
 
@@ -440,8 +441,6 @@ struct ChevronRow<Content: View>: View {
     .contentShape(Rectangle())
   }
 }
-
-/// A form row that acts (`.frow.link`): the icon and the title in the primary blue.
 struct TintedLabelStyle: LabelStyle {
   func makeBody(configuration: Configuration) -> some View {
     Label {
@@ -451,9 +450,6 @@ struct TintedLabelStyle: LabelStyle {
     }
   }
 }
-
-/// One of a few choices in a card (`.orow`): the radio at the left, the title, its note, and what
-/// the choice holds once chosen.
 struct RadioRow<Extra: View>: View {
   let title: Text
   var note: Text?
@@ -491,14 +487,11 @@ struct RadioRow<Extra: View>: View {
     .padding(.vertical, 2)
   }
 }
-
 extension RadioRow where Extra == EmptyView {
   init(title: Text, note: Text? = nil, on: Bool, action: @escaping () -> Void) {
     self.init(title: title, note: note, on: on, action: action) { EmptyView() }
   }
 }
-
-/// A destructive form row (`.frow.danger`): the icon and the title in red.
 struct DangerLabelStyle: LabelStyle {
   func makeBody(configuration: Configuration) -> some View {
     Label {

@@ -1,6 +1,6 @@
 import ImageIO
+
 import KettuKit
-import SwiftUI
 
 // The document type drawn natively, as the desktop's viewer draws it with its chat's Markdown: the
 // same renderer as the agent's replies, in a reading column, with the document's tables and its
@@ -8,6 +8,19 @@ import SwiftUI
 
 /// A document's Markdown on a sheet of paper that scrolls under the bar: its line of kind, version,
 /// author and time first, then the text in the serif face.
+import SwiftUI
+
+/// The white sheet a document is printed on.
+
+/// A document's blocks one under another: runs of the reply's Markdown and pictures.
+
+/// A block of a document: a run of the reply's Markdown blocks, or a picture on its own.
+
+/// A clean editorial Markdown table without an outer box: horizontal rules only, right-aligned
+/// numeric columns, sideways scroll when wide, and a quiet copy action outside the bottom rule.
+
+/// A picture that is a file of the version, read from the host; its description while it loads
+/// or when it cannot.
 struct DocumentViewer: View {
   let markdown: String
   let version: Int
@@ -71,8 +84,6 @@ struct DocumentViewer: View {
     }
   }
 }
-
-/// The white sheet a document is printed on.
 private struct DocumentPaper: View {
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
@@ -81,8 +92,6 @@ private struct DocumentPaper: View {
       .overlay(shape.strokeBorder(Palette.line, lineWidth: 0.5))
   }
 }
-
-/// A document's blocks one under another: runs of the reply's Markdown and pictures.
 struct DocumentContent: View {
   let blocks: [DocumentBlock]
   let version: Int
@@ -107,8 +116,6 @@ struct DocumentContent: View {
     }
   }
 }
-
-/// A block of a document: a run of the reply's Markdown blocks, or a picture on its own.
 nonisolated struct DocumentBlock: Identifiable, Sendable {
   enum Kind: Sendable {
     case text([MarkdownBlock])
@@ -183,14 +190,10 @@ nonisolated struct DocumentBlock: Identifiable, Sendable {
     return path.isEmpty || path.hasPrefix("/") ? nil : path
   }
 }
-
 nonisolated struct DocumentTable: Equatable, Sendable {
   var header: [AttributedString]
   var rows: [[AttributedString]]
 }
-
-/// A clean editorial Markdown table without an outer box: horizontal rules only, right-aligned
-/// numeric columns, sideways scroll when wide, and a quiet copy action outside the bottom rule.
 struct DocumentTableView: View {
   let table: DocumentTable
   @Environment(\.colorScheme) private var colorScheme
@@ -423,9 +426,6 @@ struct DocumentTableView: View {
     }
   }
 }
-
-/// A picture that is a file of the version, read from the host; its description while it loads
-/// or when it cannot.
 struct ArtifactImage: View {
   let path: String
   let alt: String

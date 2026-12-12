@@ -1,11 +1,46 @@
 import KettuKit
-import SwiftUI
 
 // Terminal and apps: each agent's CLI and each app on the computer, using Kettu's MCP servers or
 // its own. Turning one on or off, settling entries changed outside Kettu and restoring a backup
 // are requests the computer carries out; these sheets show its plan and what came of it.
 
 /// The group in the MCP servers tab: one row per agent and app on the computer.
+import SwiftUI
+
+/// One agent's or app's row (`.srv`, three lines): what it uses, its file and its last backup,
+/// with its switch and •••.
+
+/// Times as the desktop's medium form puts them: "today 10:42", "yesterday 18:06", "Nov 24".
+
+// MARK: Sheets
+
+/// The head of a terminal sheet: the agent's or app's tile, the title and what it says.
+
+/// A group's title in a sheet (`.sh-sec`): what it holds and how many.
+
+/// A server line in a sheet (`.chg`): its tile, its name in mono with a line under it, its tag.
+
+/// A card of lines in a sheet, a hairline between them.
+
+/// The glass footer of a tall sheet: a note, then its two buttons.
+
+/// A sheet's error from the computer, in red.
+
+/// Turning it on: the files that change and what in them, the servers imported first, what it then
+/// gets through Kettu, and the exact change on demand.
+
+/// A file's change as lines taken out and put in, keys masked by the computer.
+
+/// Turning it off: what comes back, what goes, and that Kettu's sessions keep their servers.
+
+/// Entries Kettu wrote that changed outside Kettu: for each, keep the file's version or put
+/// Kettu's back. Kettu never changes them back on its own.
+
+/// The backups Kettu made before each change; restoring the first turns the takeover off.
+
+/// The heights a sheet measures so it opens as tall as what it holds.
+
+/// Opens a sheet as tall as its head, content and foot, up to the whole height, as `FittedSheet`.
 struct McpTerminalGroup: View {
   let model: MarketplaceModel
   @Binding var sheet: MarketSheet?
@@ -43,9 +78,6 @@ struct McpTerminalGroup: View {
     .id("mcp-terminal")
   }
 }
-
-/// One agent's or app's row (`.srv`, three lines): what it uses, its file and its last backup,
-/// with its switch and •••.
 struct McpTerminalRowView: View {
   let model: MarketplaceModel
   let row: McpTerminalRow
@@ -131,8 +163,6 @@ struct McpTerminalRowView: View {
     }
   }
 }
-
-/// Times as the desktop's medium form puts them: "today 10:42", "yesterday 18:06", "Nov 24".
 enum McpTime {
   static func when(_ ms: Double) -> String {
     let date = Date(timeIntervalSince1970: ms / 1000)
@@ -155,10 +185,6 @@ enum McpTime {
     return String(localized: "\(RelativeTime.short(ms, now: now)) ago")
   }
 }
-
-// MARK: Sheets
-
-/// The head of a terminal sheet: the agent's or app's tile, the title and what it says.
 private struct TerminalHead: View {
   let target: String
   let title: Text
@@ -182,8 +208,6 @@ private struct TerminalHead: View {
     .padding(.bottom, 12)
   }
 }
-
-/// A group's title in a sheet (`.sh-sec`): what it holds and how many.
 private struct SheetGroupTitle: View {
   let title: Text
   let count: Int
@@ -199,8 +223,6 @@ private struct SheetGroupTitle: View {
       .frame(maxWidth: .infinity, alignment: .leading)
   }
 }
-
-/// A server line in a sheet (`.chg`): its tile, its name in mono with a line under it, its tag.
 struct McpPlanLine: View {
   let name: String
   let line: Text?
@@ -228,8 +250,6 @@ struct McpPlanLine: View {
     .padding(.vertical, 10)
   }
 }
-
-/// A card of lines in a sheet, a hairline between them.
 struct McpSheetGroup<Content: View>: View {
   @ViewBuilder var content: Content
 
@@ -246,8 +266,6 @@ struct McpSheetGroup<Content: View>: View {
     .padding(.horizontal, 16)
   }
 }
-
-/// The glass footer of a tall sheet: a note, then its two buttons.
 struct McpSheetFoot: View {
   var note: Text?
   let cancel: Text
@@ -287,8 +305,6 @@ struct McpSheetFoot: View {
     }
   }
 }
-
-/// A sheet's error from the computer, in red.
 private struct SheetError: View {
   let text: String
 
@@ -298,9 +314,6 @@ private struct SheetError: View {
       .frame(maxWidth: .infinity, alignment: .leading)
   }
 }
-
-/// Turning it on: the files that change and what in them, the servers imported first, what it then
-/// gets through Kettu, and the exact change on demand.
 struct McpTerminalOnSheet: View {
   let model: MarketplaceModel
   let target: String
@@ -494,8 +507,6 @@ struct McpTerminalOnSheet: View {
     }
   }
 }
-
-/// A file's change as lines taken out and put in, keys masked by the computer.
 struct McpFileDiff: View {
   let file: McpTerminalFileChange
 
@@ -541,8 +552,6 @@ struct McpFileDiff: View {
     }
   }
 }
-
-/// Turning it off: what comes back, what goes, and that Kettu's sessions keep their servers.
 struct McpTerminalOffSheet: View {
   let model: MarketplaceModel
   let row: McpTerminalRow
@@ -632,9 +641,6 @@ struct McpTerminalOffSheet: View {
     }
   }
 }
-
-/// Entries Kettu wrote that changed outside Kettu: for each, keep the file's version or put
-/// Kettu's back. Kettu never changes them back on its own.
 struct McpTerminalDriftSheet: View {
   let model: MarketplaceModel
   let row: McpTerminalRow
@@ -751,8 +757,6 @@ struct McpTerminalDriftSheet: View {
     }
   }
 }
-
-/// The backups Kettu made before each change; restoring the first turns the takeover off.
 struct McpTerminalRestoreSheet: View {
   let model: MarketplaceModel
   let row: McpTerminalRow
@@ -870,15 +874,11 @@ struct McpTerminalRestoreSheet: View {
     }
   }
 }
-
-/// The heights a sheet measures so it opens as tall as what it holds.
 struct McpFit: Equatable {
   var head: CGFloat = 0
   var content: CGFloat = 0
   var foot: CGFloat = 0
 }
-
-/// Opens a sheet as tall as its head, content and foot, up to the whole height, as `FittedSheet`.
 private struct McpFitted: ViewModifier {
   let fit: McpFit
   @State private var detent = PresentationDetent.medium

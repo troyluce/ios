@@ -1,14 +1,15 @@
 import Foundation
-import os
+
 import Testing
 
-@testable import KettuKit
+import os
 
 // The thread's requests besides permissions, as the host writes them (`src/shared/thread.ts`), and
 // the answers as its contract takes them (`src/shared/agent-host.ts`).
 
-private let lin: JSONValue = ["id": "9ed0", "name": "Lin's iPhone"]
+@testable import KettuKit
 
+private let lin: JSONValue = ["id": "9ed0", "name": "Lin's iPhone"]
 @Suite struct ReadsThreadRequests {
   @Test func readsProjectWritesAndGlobalProposals() {
     let written = ThreadEntry(json: [
@@ -254,7 +255,6 @@ private let lin: JSONValue = ["id": "9ed0", "name": "Lin's iPhone"]
     #expect(details?.fields == [AnsweredField(title: "Title", value: "Flaky report test")])
   }
 }
-
 private final class RecordingChannel: HostChannel {
   private let results: [String: JSONValue]
   private let asked = OSAllocatedUnfairLock<[(String, JSONValue)]>(uncheckedState: [])
@@ -272,7 +272,6 @@ private final class RecordingChannel: HostChannel {
 
   func messages() -> AsyncStream<ChannelMessage> { AsyncStream { $0.finish() } }
 }
-
 @Suite struct AnswersThreadRequests {
   @Test func answersByEntryWithTheHostsWords() async throws {
     let channel = RecordingChannel()

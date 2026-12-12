@@ -1,13 +1,7 @@
 import Foundation
-import os
+
 import os
 
-/// Dedicated X25519 key pair used exclusively for sealing and opening Live Activity envelopes.
-///
-/// Storing this dedicated key in the App Group container with
-/// `.completeFileProtectionUntilFirstUserAuthentication` completely decouples `KettuWidgets` from
-/// `securityd` / Keychain XPC (which fails with `OSStatus -25291` inside iOS 27 widget rendering
-/// sandboxes) without exposing the device's primary Noise identity key.
 public final class LiveActivityKeyStore: Sendable {
   fileprivate struct StoredKey: Codable, Sendable {
     var version = 1
@@ -73,11 +67,9 @@ public final class LiveActivityKeyStore: Sendable {
     cached.withLockUnchecked { $0 = nil }
   }
 }
-
 public enum LiveActivityKeyError: Error, Hashable, Sendable {
   case missingAppGroup
 }
-
 extension AppGroupFile {
   fileprivate static func liveActivityKey(in folder: URL) -> Self where Value == LiveActivityKeyStore.StoredKey {
     Self(

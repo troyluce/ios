@@ -1,11 +1,23 @@
 import AuthenticationServices
+
 import KettuKit
+
 import Observation
+
 import SwiftUI
-import os
+
 import os
 
-/// The signed-in account's id, which every connection's hello names, readable off the main thread.
+/// The Kettu account as the screens show it. `status` is all a screen draws from: signed out
+/// (with why, after a sign-in that did not finish or one the service ended), signing in, or signed
+/// in with the account's name, email, avatar, plan and what it uses. The actions run the website's
+/// sign-in in the system's web sign-in, read the account again, and sign out.
+
+/// Where the app finds Kettu's services: the project's own, or in a Debug build the copies run
+/// locally, named by a launch argument (`-KettuAccountURL http://localhost:47870`,
+/// `-KettuRelayURL http://localhost:47871`) or the environment (`KETTU_ACCOUNT_URL`,
+/// `KETTU_RELAY_URL`), with the keys of the local relay's region list
+/// (`-KettuRegionKeys id=key` or `KETTU_REGION_KEYS`), which the project's relay never takes.
 nonisolated final class SignedInAccountId: Sendable {
   private let id: OSAllocatedUnfairLock<String?>
 
@@ -15,11 +27,6 @@ nonisolated final class SignedInAccountId: Sendable {
   func set(_ value: String?) { id.withLockUnchecked { $0 = value } }
   var read: @Sendable () -> String? { { [self] in self.value } }
 }
-
-/// The Kettu account as the screens show it. `status` is all a screen draws from: signed out
-/// (with why, after a sign-in that did not finish or one the service ended), signing in, or signed
-/// in with the account's name, email, avatar, plan and what it uses. The actions run the website's
-/// sign-in in the system's web sign-in, read the account again, and sign out.
 @Observable
 final class AccountModel {
   private(set) var status: AccountStatus
@@ -231,12 +238,6 @@ final class AccountModel {
     (ShownLanguage.code ?? Bundle.main.preferredLocalizations.first)?.hasPrefix("zh") == true ? "zh-CN" : "en"
   }
 }
-
-/// Where the app finds Kettu's services: the project's own, or in a Debug build the copies run
-/// locally, named by a launch argument (`-KettuAccountURL http://localhost:47870`,
-/// `-KettuRelayURL http://localhost:47871`) or the environment (`KETTU_ACCOUNT_URL`,
-/// `KETTU_RELAY_URL`), with the keys of the local relay's region list
-/// (`-KettuRegionKeys id=key` or `KETTU_REGION_KEYS`), which the project's relay never takes.
 struct CloudServices: Sendable {
   /// The website and its API.
   var account: URL

@@ -1,10 +1,20 @@
 import KettuKit
-import SwiftUI
 
 /// A routine's page, edited in place with no Save: Home's card for a run waiting for the user,
 /// then the head with its switch, next run and Run now; its prompt, where it runs, its schedule
 /// read as a sentence with the next three runs, its permissions, and its runs with the next one on
 /// top. The computer is fixed, since the routine lives on it.
+import SwiftUI
+
+/// A routine's schedule on a page of its own, from the routine's page: each valid change saves.
+
+/// A line of the runs (`.frow.top`): its icon at the top, when it was with a tag, a line or two
+/// under it, how long it worked and what ends the row.
+
+/// The chevron at a run's end (`.frow.top .chev`).
+
+/// A run in the history: what became of it and when, how long it worked, and its result's first
+/// lines or why it failed. One queued or at work has Stop.
 struct RoutinePage: View {
   let store: RoutinesStore
   let host: HostModel
@@ -446,8 +456,6 @@ struct RoutinePage: View {
     }
   }
 }
-
-/// A routine's schedule on a page of its own, from the routine's page: each valid change saves.
 struct SchedulePage: View {
   let store: RoutinesStore
   let host: HostModel
@@ -490,9 +498,6 @@ struct SchedulePage: View {
     }
   }
 }
-
-/// A line of the runs (`.frow.top`): its icon at the top, when it was with a tag, a line or two
-/// under it, how long it worked and what ends the row.
 private struct RunHistoryLine<Note: View, Trail: View>: View {
   let icon: ImageResource?
   var mark: AnyView?
@@ -555,17 +560,12 @@ private struct RunHistoryLine<Note: View, Trail: View>: View {
     .accessibilityElement(children: .combine)
   }
 }
-
-/// The chevron at a run's end (`.frow.top .chev`).
 private struct RunChevron: View {
   var body: some View {
     Image(icon: .chevronRight).font(Typography.icon(16)).foregroundStyle(Palette.faint).padding(.top, 4)
       .padding(.leading, -4)
   }
 }
-
-/// A run in the history: what became of it and when, how long it worked, and its result's first
-/// lines or why it failed. One queued or at work has Stop.
 private struct RunRow: View {
   let run: RoutineRun
   let routine: Routine

@@ -1,11 +1,13 @@
 import Foundation
-import os
+
 import Testing
 
-@testable import KettuKit
+import os
 
 // A session page's actions as the host's contract shapes them (`src/shared/agent-host.ts`,
 // `src/shared/terminal-host.ts`, `src/shared/device-host.ts`).
+
+@testable import KettuKit
 
 private final class RecordingChannel: HostChannel {
   private let results: [String: JSONValue]
@@ -24,21 +26,18 @@ private final class RecordingChannel: HostChannel {
 
   func messages() -> AsyncStream<ChannelMessage> { AsyncStream { $0.finish() } }
 }
-
 private let session: JSONObject = [
   "id": "s1", "agentId": "claude-code", "projectPath": "/p", "acpSessionId": "acp-1", "status": "running",
   "title": nil, "config": [], "commands": [], "usage": nil, "error": nil, "turnStartedAt": 1, "turnStartUsed": nil,
   "createdAt": 1, "updatedAt": 1, "parentId": nil, "origin": "user", "subagent": nil, "routine": nil, "queue": [],
   "queuePaused": false,
 ]
-
 private let summary: JSONObject = [
   "id": "s1", "agentId": "claude-code", "projectPath": "/p", "scratch": false, "title": nil, "status": "ready",
   "attention": "none", "permissionCount": 0, "createdAt": 1, "updatedAt": 1, "parentId": nil, "origin": "user",
   "description": nil, "missing": false, "branch": "feat/x", "pr": nil, "model": nil, "pinnedAt": nil,
   "archivedAt": nil,
 ]
-
 private let status: JSONValue = [
   "projectPath": "/p", "repo": ["root": "/p", "gitDir": "/p/.git"],
   "head": ["branch": "feat/x", "oid": "abc", "detached": false], "upstream": nil, "base": nil,
@@ -46,12 +45,10 @@ private let status: JSONValue = [
   "operation": nil, "commits": [], "remote": nil, "defaultBranch": "main", "push": nil, "lastFetchedAt": nil,
   "updatedAt": 1, "stale": false,
 ]
-
 private let inspection: JSONValue = [
   "exists": true, "branchExists": true, "head": "abc", "uncommitted": 3, "unpushed": 2, "merged": false,
   "others": ["s2"],
 ]
-
 private struct FailingChannel: HostChannel {
   let code: String
 
@@ -61,7 +58,6 @@ private struct FailingChannel: HostChannel {
 
   func messages() -> AsyncStream<ChannelMessage> { AsyncStream { $0.finish() } }
 }
-
 @Suite struct SessionActionDecoding {
   @Test func readsTheBackgroundCommandsAndKeepsAnUnknownStatus() throws {
     var json = session
@@ -186,7 +182,6 @@ private struct FailingChannel: HostChannel {
     #expect(inspect(merged: false).choice == .worktree)
   }
 }
-
 @Suite struct SessionActionRequests {
   @Test func readsAndStopsABackgroundCommand() async throws {
     let channel = RecordingChannel(["sessions.taskOutput": ["output": "ready on :5173", "truncated": true]])

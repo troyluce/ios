@@ -1,9 +1,15 @@
 import KettuKit
-import SwiftUI
 
 /// The panel's Board: what the session has going on now in one card, its sub-agents and the
 /// commands its agent left running, then what ended, and the artifacts it wrote. A sub-agent that
 /// waits says what it asks, with Review; a running command has Stop.
+import SwiftUI
+
+/// Stop on a running command's row: red on the danger tint.
+
+/// One background command: who started it and when, how it is doing, what it runs and where, and
+/// the end of its output, read every 2 s while it runs; Copy output, and Stop while it runs.
+
 struct BoardPage: View {
   let session: SessionModel
   @Environment(AppModel.self) private var app
@@ -297,13 +303,10 @@ struct BoardPage: View {
       .sorted { $0.updatedAt > $1.updatedAt }
   }
 }
-
 extension SessionSummary {
   /// Its turn runs, or it is starting.
   fileprivate var isLive: Bool { status.isRunning || status == .starting }
 }
-
-/// Stop on a running command's row: red on the danger tint.
 private struct StopTask: View {
   let session: SessionModel
   let task: KettuKit.BackgroundTask
@@ -325,9 +328,6 @@ private struct StopTask: View {
     .disabled(stopping || !session.host.state.isConnected)
   }
 }
-
-/// One background command: who started it and when, how it is doing, what it runs and where, and
-/// the end of its output, read every 2 s while it runs; Copy output, and Stop while it runs.
 struct BackgroundTaskPage: View {
   let session: SessionModel
   let taskId: String
@@ -524,7 +524,6 @@ struct BackgroundTaskPage: View {
       .padding(.horizontal, 16)
   }
 }
-
 extension View {
   /// Why a Stop failed, on the page it was pressed on rather than the session under it.
   fileprivate func stopFailedAlert(_ failure: Binding<String?>) -> some View {
@@ -538,7 +537,6 @@ extension View {
     }
   }
 }
-
 extension KettuKit.BackgroundTask {
   /// How long it ran, or has run so far: "12m", "6s".
   func took(now: Date) -> String {

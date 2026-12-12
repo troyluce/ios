@@ -1,6 +1,8 @@
 import Foundation
-import os
+
 import Testing
+
+import os
 
 @testable import KettuKit
 
@@ -21,7 +23,6 @@ private final class StubChannel: HostChannel {
 
   func messages() -> AsyncStream<ChannelMessage> { AsyncStream { $0.finish() } }
 }
-
 @Suite struct ModelProvidersProtocolTests {
   @Test func decodesProviderListAndPresetsAndFormatsCurrency() async throws {
     let providerJSON: JSONValue = [
@@ -189,7 +190,6 @@ private final class StubChannel: HostChannel {
     #expect(channel.requests.map(\.method) == ["providers.setKey", "providers.clearKey", "providers.syncModels"])
   }
 }
-
 @Suite struct SshVaultProtocolTests {
   @Test func decodesFullVaultProbeAuditAndForwards() async throws {
     let channel = StubChannel([
@@ -319,7 +319,6 @@ private final class StubChannel: HostChannel {
     #expect(credJson["agentProvider"] == .string("1password"))
   }
 }
-
 @Suite struct ThemesProtocolAndColorTests {
   @Test func decodesThemesAndCatalogAndResolvesFallbacks() async throws {
     let channel = StubChannel([
@@ -443,7 +442,6 @@ private final class StubChannel: HostChannel {
     #expect(ThemeColorRGBA.parse("#12345") == nil)
   }
 }
-
 @Suite struct ExtendedAdminAndSyncTests {
   @Test func decodesSyncStateWithAndWithoutPendingApprovals() throws {
     let minimal: JSONValue = [

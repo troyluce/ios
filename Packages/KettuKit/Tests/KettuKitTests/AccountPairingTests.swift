@@ -1,11 +1,19 @@
 import Foundation
-import os
+
 import Testing
 
-@testable import KettuKit
+import os
 
 /// The discovery handshake, the device's commit and the codes as the hosts' own
 /// `src/shared/remote/discovery.ts` makes them, written by tools/channel-fixtures/generate.mjs.
+@testable import KettuKit
+
+/// The host's side of a discovery connection, as `src/remote-host/server.ts` runs it: the
+/// handshake, the nonce for the commit, the code once the device reveals, then the hello; it adds
+/// the device once its owner says add and the device has confirmed the code.
+
+/// The Overview's session facts, the GitHub star and the artifact runtime as the agent host
+/// answers and validates them (`src/shared/agent-host.ts`, `src/remote-host/server.ts`).
 struct DiscoveryVectors: Decodable {
   struct Code: Decodable {
     var handshakeHash: String
@@ -31,7 +39,6 @@ struct DiscoveryVectors: Decodable {
   static let file: DiscoveryVectors? = try? JSONDecoder().decode(
     DiscoveryVectors.self, from: resource("discovery-vectors"))
 }
-
 @Suite struct DiscoveryExchange {
   @Test func handshakesAsTheHostsDoWithTheDiscoveryPrologue() throws {
     let vectors = try #require(DiscoveryVectors.file)
@@ -90,7 +97,6 @@ struct DiscoveryVectors: Decodable {
     #expect(Discovery.nonce() != Discovery.nonce())
   }
 }
-
 @Suite struct AccountHostListing {
   private static let key = Data((0..<32).map { UInt8($0) })
   private static let id = Relay.hostId(publicKey: Data(repeating: 1, count: 32))
@@ -371,10 +377,6 @@ struct DiscoveryVectors: Decodable {
     #expect(fetchCount.withLockUnchecked { $0 } == 1)
   }
 }
-
-/// The host's side of a discovery connection, as `src/remote-host/server.ts` runs it: the
-/// handshake, the nonce for the commit, the code once the device reveals, then the hello; it adds
-/// the device once its owner says add and the device has confirmed the code.
 private final class DiscoveringHost: Sendable {
   enum Owner { case add, reject, otherAccount }
 
@@ -433,7 +435,6 @@ private final class DiscoveringHost: Sendable {
     try send(.object(welcome))
   }
 }
-
 @Suite struct AccountPairingFlow {
   private static let listedId = Relay.hostId(publicKey: Data(repeating: 3, count: 32))
 
@@ -915,7 +916,6 @@ private final class DiscoveringHost: Sendable {
     }
   }
 }
-
 @Suite struct OwnRelayDiscoveryStoreTests {
   @Test func savesReadsSummarizesAndClearsInSecretStore() throws {
     let secrets = MemorySecrets()
@@ -978,7 +978,6 @@ private final class DiscoveringHost: Sendable {
     #expect(secrets.secrets.withLockUnchecked { $0.isEmpty })
   }
 }
-
 private final class AskedChannel: HostChannel {
   private let results: [String: JSONValue]
   private let asked = OSAllocatedUnfairLock<[(String, JSONValue)]>(uncheckedState: [])
@@ -996,9 +995,6 @@ private final class AskedChannel: HostChannel {
 
   func messages() -> AsyncStream<ChannelMessage> { AsyncStream { $0.finish() } }
 }
-
-/// The Overview's session facts, the GitHub star and the artifact runtime as the agent host
-/// answers and validates them (`src/shared/agent-host.ts`, `src/remote-host/server.ts`).
 @Suite struct PagesRequests {
   @Test func readsASessionsOutputs() async throws {
     let channel = AskedChannel([

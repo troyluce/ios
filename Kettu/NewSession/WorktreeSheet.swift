@@ -1,7 +1,34 @@
 import KettuKit
-import SwiftUI
 
 /// "2 h", "3 d", "2 w", then the date, as the desktop's branch list and import list write ages.
+import SwiftUI
+
+/// A short commit id, as Git writes one.
+
+/// What New session knows of the project's checkout: where a new worktree is cut from by default
+/// and how many changes stay behind in the folder.
+
+/// The tray's last item while the project can have a worktree: Local or Worktree, which opens
+/// where the session works.
+
+/// The tray's quiet line while a new worktree is chosen and a message is typed: "New worktree from
+/// main · Kettu names the branch", or the branch named for it.
+
+/// What sending will do, under the composer while New worktree is chosen: the base it is cut from
+/// and the branch it starts on, or that Kettu names it. `fromMessage` is the sheet's longer line.
+
+/// Where the session works, from the tray: Local or New worktree over a card of the base and the
+/// branch name, each pushing its own page in the sheet, as the desktop's popover does.
+
+/// The project's branches as last read, or why they couldn't be.
+
+/// Based on: the project's local branches, the current one first, then its remote ones, with a
+/// search; picking one goes back to the first page.
+
+/// Branch name: the template's text around `{slug}` faint in the field, the user writing the
+/// `{slug}`; empty goes back to Auto, and a name Git would refuse turns red.
+
+/// An icon before a footer's line, on its first line's baseline.
 enum ShortAgo {
   static func text(_ ms: Double, now: Date = .now) -> String {
     let seconds = max(0, now.timeIntervalSince1970 - ms / 1000)
@@ -13,12 +40,7 @@ enum ShortAgo {
     return Date(timeIntervalSince1970: ms / 1000).formatted(.dateTime.month(.abbreviated).day())
   }
 }
-
-/// A short commit id, as Git writes one.
 func shortOid(_ oid: String) -> String { String(oid.prefix(7)) }
-
-/// What New session knows of the project's checkout: where a new worktree is cut from by default
-/// and how many changes stay behind in the folder.
 struct WorktreePlace: Equatable {
   let host: String
   let project: String
@@ -39,9 +61,6 @@ struct WorktreePlace: Equatable {
 
   func isCommit(_ value: String) -> Bool { value == status.head.oid && status.head.branch == nil }
 }
-
-/// The tray's last item while the project can have a worktree: Local or Worktree, which opens
-/// where the session works.
 struct WorktreeTrayLabel: View {
   let place: WorktreePlace
   private var choice: WorktreeChoice { .shared }
@@ -53,9 +72,6 @@ struct WorktreeTrayLabel: View {
     }
   }
 }
-
-/// The tray's quiet line while a new worktree is chosen and a message is typed: "New worktree from
-/// main · Kettu names the branch", or the branch named for it.
 struct WorktreeTrayNote: View {
   let place: WorktreePlace
   private var choice: WorktreeChoice { .shared }
@@ -78,9 +94,6 @@ struct WorktreeTrayNote: View {
     }
   }
 }
-
-/// What sending will do, under the composer while New worktree is chosen: the base it is cut from
-/// and the branch it starts on, or that Kettu names it. `fromMessage` is the sheet's longer line.
 struct WorktreeNote: View {
   let place: WorktreePlace
   var fromMessage = false
@@ -117,9 +130,6 @@ struct WorktreeNote: View {
       : Text("Starts on a new branch, cut from \(baseText) at \(oidText). Kettu names it when you send.")
   }
 }
-
-/// Where the session works, from the tray: Local or New worktree over a card of the base and the
-/// branch name, each pushing its own page in the sheet, as the desktop's popover does.
 struct WorktreeSheet: View {
   let host: HostModel
   let place: WorktreePlace
@@ -325,15 +335,10 @@ struct WorktreeSheet: View {
     return list.branches.first { $0.name == base }?.oid ?? list.remoteBranches.first { $0.name == base }?.oid
   }
 }
-
-/// The project's branches as last read, or why they couldn't be.
 struct BranchRead: Equatable {
   var list: BranchList?
   var error: String?
 }
-
-/// Based on: the project's local branches, the current one first, then its remote ones, with a
-/// search; picking one goes back to the first page.
 private struct WorktreeBasePage: View {
   let host: HostModel
   let place: WorktreePlace
@@ -461,9 +466,6 @@ private struct WorktreeBasePage: View {
     .accessibilityAddTraits(on ? .isSelected : [])
   }
 }
-
-/// Branch name: the template's text around `{slug}` faint in the field, the user writing the
-/// `{slug}`; empty goes back to Auto, and a name Git would refuse turns red.
 private struct WorktreeBranchPage: View {
   let place: WorktreePlace
   let done: () -> Void
@@ -544,8 +546,6 @@ private struct WorktreeBranchPage: View {
     }
   }
 }
-
-/// An icon before a footer's line, on its first line's baseline.
 struct NoteLabelStyle: LabelStyle {
   func makeBody(configuration: Configuration) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: 5) {

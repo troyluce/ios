@@ -1,11 +1,13 @@
 import CryptoKit
+
 import Foundation
-import os
+
 import os
 
-/// What a session's composer holds and has not sent: its text and the attachments the host keeps
-/// for it, by reference, and the messages held while the computer was away. The bytes stay on the
-/// host.
+/// Each session's draft on this device, and New session's, kept on disk until it is sent or
+/// emptied so it outlives the app. Saves are written together a moment later, off the caller's
+/// thread; the files are left out of backups and unreadable while the phone is locked.
+
 public struct SessionDraft: Codable, Hashable, Sendable {
   /// An attachment the host holds for the draft, and the word an `@` mention wrote for it in the
   /// text.
@@ -80,10 +82,6 @@ public struct SessionDraft: Codable, Hashable, Sendable {
 
   public var isEmpty: Bool { text.isEmpty && items.isEmpty && surfaces.isEmpty && held.isEmpty }
 }
-
-/// Each session's draft on this device, and New session's, kept on disk until it is sent or
-/// emptied so it outlives the app. Saves are written together a moment later, off the caller's
-/// thread; the files are left out of backups and unreadable while the phone is locked.
 public final class DraftStore: Sendable {
   private struct Pending: Sendable {
     /// The host whose folder holds the file; for New session's, the host its attachments are on.
@@ -206,7 +204,8 @@ public final class DraftStore: Sendable {
         }
       }
       // A save still waiting writes over the file anyway.
-      guard state.withLockUnchecked({ $0.pending[newSession] == nil }), let saved = readNewSession(), saved.hostId == hostId
+      guard state.withLockUnchecked({ $0.pending[newSession] == nil }), let saved = readNewSession(),
+        saved.hostId == hostId
       else { return }
       do {
         try write(Self.leaving(Pending(hostId: hostId, generation: 0, draft: saved.draft)), to: newSession)
@@ -300,7 +299,6 @@ public final class DraftStore: Sendable {
     SHA256.hash(data: Data(id.utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
   }
 }
-
 extension Logger {
   static let drafts = Logger(subsystem: "sh.kettu.ios", category: "drafts")
 }

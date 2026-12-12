@@ -1,11 +1,13 @@
 import Foundation
-import os
+
 import Testing
 
-@testable import KettuKit
+import os
 
 // Kettu's plugins as the agent host shapes them (`src/shared/plugins.ts`, `plugin-refs.ts`,
 // `thread.ts`) and the requests it validates, with a host before plugins answering as it does.
+
+@testable import KettuKit
 
 private final class PluginChannel: HostChannel {
   private let results: [String: JSONValue]
@@ -29,9 +31,7 @@ private final class PluginChannel: HostChannel {
 
   func messages() -> AsyncStream<ChannelMessage> { AsyncStream { $0.finish() } }
 }
-
 private func j(_ value: JSONValue) -> JSONValue { value }
-
 private let contents: JSONValue = [
   "name": "release-kit", "title": "Release kit", "description": "Notes, a checklist and a status bar",
   "version": "1.2.0", "author": "kettu-labs", "homepage": nil, "repository": "https://github.com/KettuAI/plugins",
@@ -57,7 +57,6 @@ private let contents: JSONValue = [
   "links": [["id": "issue", "patterns": ["https://linear.app/{team}/issue/{key}/**"], "icon": "link"]],
   "hooks": false, "warnings": [],
 ]
-
 private func installed(extra: JSONObject = [:]) -> JSONValue {
   var object: JSONObject = [
     "id": "p0123456789ab", "source": ["kind": "kettu", "id": "abcdefghij"], "development": false, "enabled": true,
@@ -69,7 +68,6 @@ private func installed(extra: JSONObject = [:]) -> JSONValue {
   object.merge(extra) { _, new in new }
   return .object(object)
 }
-
 @Suite struct PluginDecoding {
   @Test func readsAnInstalledPluginWithItsSettingsAndState() throws {
     let plugin: InstalledKettuPlugin = try installed(extra: [
@@ -301,7 +299,6 @@ private func installed(extra: JSONObject = [:]) -> JSONValue {
       PluginPermission("kettu.connector").kind == .kettuConnector && PluginPermission("kettu.connector").risk == .high)
   }
 }
-
 @Suite struct PluginThreadShapes {
   @Test func readsAMessageThatStartedWithACommand() throws {
     let entry = ThreadEntry(json: [
@@ -411,7 +408,6 @@ private func installed(extra: JSONObject = [:]) -> JSONValue {
     #expect(roles[1].suggests.agent == nil && roles[1].origin == .user && roles[0].id == "release-kit:reviewer")
   }
 }
-
 @Suite struct PluginRequests {
   @Test func sendsTheParamsTheHostValidates() async throws {
     let channel = PluginChannel([

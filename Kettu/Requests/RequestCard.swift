@@ -1,10 +1,36 @@
 import KettuKit
-import SwiftUI
 
 /// A waiting request open on a card (`.nq-body`), as Home's Needs you shows it: a line saying what
 /// the agent wants, what is asked in enough detail to decide, and two answers side by side, the
 /// main one wider. It gives the dock's answers through the same answerer and drafts, so a request
 /// is answered the same way from either.
+import SwiftUI
+
+/// A request card's first line (`.nq-lead`): the request's mark in the fox orange and what the
+/// agent wants, its point in ink.
+
+/// Tinted context block shown above a permission in the request sheet with the session's last
+/// agent message: three lines with a bottom fade, tap to expand.
+
+/// The command a request would run (`.req-cmd`), as typed, on the code ground.
+
+/// The agent's reason for a request (`.req-why`), beside a gray bar.
+
+/// What a request would use (`.nq-res`): a terminal, a tab or a device, by its name, on the sunk
+/// gray.
+
+/// Rows of what a request changes or starts (`.nq-set`), 40 points each on the sunk gray.
+
+/// A request card's answers (`.nq-acts`): one across, or two side by side with the last, the main
+/// one, half again as wide.
+
+/// An ask's question on a card: the question, its choices, and Something else… or Skip beside
+/// Send answer, Next on all but the last of several.
+
+/// A plan to approve on a card: Plan ready with how many steps, the first three, View plan, which
+/// opens it in the session, and Approve, which starts building in the mode picked there, else the
+/// agent's preferred one.
+
 struct RequestCard: View {
   let request: OpenRequest
   let answerer: RequestAnswerer
@@ -435,9 +461,6 @@ struct RequestCard: View {
         : (resolvedKind == .danger || resolvedKind == .destructiveOutline) ? Palette.danger : Palette.ink)
   }
 }
-
-/// A request card's first line (`.nq-lead`): the request's mark in the fox orange and what the
-/// agent wants, its point in ink.
 struct RequestLead: View {
   let icon: ImageResource
   let text: Text
@@ -459,9 +482,6 @@ struct RequestLead: View {
     .padding(.bottom, 8)
   }
 }
-
-/// Tinted context block shown above a permission in the request sheet with the session's last
-/// agent message: three lines with a bottom fade, tap to expand.
 struct LastAgentMessageBlock: View {
   let text: String
   @State private var expanded = false
@@ -549,8 +569,6 @@ struct LastAgentMessageBlock: View {
       .multilineTextAlignment(.leading)
   }
 }
-
-/// The command a request would run (`.req-cmd`), as typed, on the code ground.
 struct RequestCommand: View {
   let text: String
 
@@ -569,8 +587,6 @@ struct RequestCommand: View {
       .overlay(shape.strokeBorder(Palette.lineSubtle, lineWidth: 0.5))
   }
 }
-
-/// The agent's reason for a request (`.req-why`), beside a gray bar.
 struct RequestWhy: View {
   let text: Text
   var lines = 4
@@ -587,9 +603,6 @@ struct RequestWhy: View {
       .padding(.top, 8)
   }
 }
-
-/// What a request would use (`.nq-res`): a terminal, a tab or a device, by its name, on the sunk
-/// gray.
 struct RequestResource: View {
   let icon: ImageResource
   let name: String
@@ -616,8 +629,6 @@ struct RequestResource: View {
     .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
   }
 }
-
-/// Rows of what a request changes or starts (`.nq-set`), 40 points each on the sunk gray.
 struct RequestRows<Content: View>: View {
   @ViewBuilder var content: Content
 
@@ -639,9 +650,6 @@ struct RequestRows<Content: View>: View {
     .background(Palette.subtle, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
   }
 }
-
-/// A request card's answers (`.nq-acts`): one across, or two side by side with the last, the main
-/// one, half again as wide.
 struct CardAnswers<Content: View>: View {
   @ViewBuilder var content: Content
 
@@ -649,7 +657,6 @@ struct CardAnswers<Content: View>: View {
     AnswerRow(spacing: 8) { content }
   }
 }
-
 private struct AnswerRow: Layout {
   let spacing: CGFloat
 
@@ -699,9 +706,6 @@ private struct AnswerRow: Layout {
     }
   }
 }
-
-/// An ask's question on a card: the question, its choices, and Something else… or Skip beside
-/// Send answer, Next on all but the last of several.
 private struct CardQuestion: View {
   let tool: ToolEntry
   @Bindable var draft: QuestionDraft
@@ -858,10 +862,6 @@ private struct CardQuestion: View {
     answerer.questions(requestId, draft.answers)
   }
 }
-
-/// A plan to approve on a card: Plan ready with how many steps, the first three, View plan, which
-/// opens it in the session, and Approve, which starts building in the mode picked there, else the
-/// agent's preferred one.
 private struct CardPlan: View {
   let tool: ToolEntry
   let drafts: RequestDrafts
@@ -929,7 +929,6 @@ private struct CardPlan: View {
     answerer.permission(requestId, mode)
   }
 }
-
 extension ToolEntry {
   /// The first change the call would make, as its old and new text.
   var firstDiff: (old: String?, new: String)? {

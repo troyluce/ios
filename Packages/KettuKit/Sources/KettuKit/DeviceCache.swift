@@ -1,9 +1,17 @@
 import CryptoKit
+
 import Foundation
-import os
+
 import os
 
-/// A host's lists as this device saved them while the host was connected.
+/// The latest entries of a session's thread as this device saved them while the host was
+/// connected, enough to draw its last pages without the host.
+
+/// What this device keeps of its hosts on disk, so each launch draws the lists and an offline host's
+/// recent conversations before any host answers. Saves are written together once they pause, or a
+/// while after the first while they keep coming, off the caller's thread; the files are left out of
+/// backups and unreadable while the phone is locked.
+
 public struct CachedLists: Codable, Hashable, Sendable {
   public var savedAt: Date
   public var sessions: [SessionSummary]
@@ -36,22 +44,17 @@ public struct CachedLists: Codable, Hashable, Sendable {
     self.noProject = noProject
   }
 }
-
-/// The latest entries of a session's thread as this device saved them while the host was
-/// connected, enough to draw its last pages without the host.
 public struct CachedThread: Codable, Hashable, Sendable {
   public var savedAt: Date
   public var session: JSONObject
   public var entries: [JSONObject]
 }
-
 extension ThreadState {
   /// The thread as it was saved, to draw until the host's snapshot replaces it.
   public init(cached: CachedThread) throws {
     try self.init(snapshot: SessionSnapshot(session: cached.session, entries: cached.entries, seq: 0))
   }
 }
-
 extension HostCache {
   /// The lists as the device cache keeps them.
   public func cached(at date: Date = .now) -> CachedLists {
@@ -73,11 +76,6 @@ extension HostCache {
     resetSessionsRevision()
   }
 }
-
-/// What this device keeps of its hosts on disk, so each launch draws the lists and an offline host's
-/// recent conversations before any host answers. Saves are written together once they pause, or a
-/// while after the first while they keep coming, off the caller's thread; the files are left out of
-/// backups and unreadable while the phone is locked.
 public final class DeviceCache: Sendable {
   public struct Limits: Sendable {
     /// The conversations kept per host, the most recently saved: about what someone moves between
@@ -485,7 +483,6 @@ public final class DeviceCache: Sendable {
     SHA256.hash(data: Data(id.utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
   }
 }
-
 extension Logger {
   static let cache = Logger(subsystem: "sh.kettu.ios", category: "cache")
 }

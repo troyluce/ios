@@ -1,11 +1,34 @@
 import KettuKit
-import SwiftUI
 
 /// A task's Flowchart: its workflow top to bottom on a dotted canvas that pans and pinches, each
 /// step a card with who does it, the model and who picked it, and its state; solid arrows where
 /// the task went and quiet ones for the rest, arrows back dashed at the right with how often they
 /// may be taken. A card opens its step's session; a step not started yet that Auto picks for opens
 /// the picker. Out, in and fit sit at the bottom left, with `accessory` at the right.
+import SwiftUI
+
+/// The canvas's dotted ground, still while the chart moves over it.
+
+/// The chart at 100%: arrows, their words, the steps and where the task ends.
+
+// MARK: Arrows
+
+/// Whether the task took an arrow, and how often: the arrows it took that an edge stands for, by
+/// its outcomes.
+
+/// An arrow's words: an arrow back says its outcome and how often it may still be taken beside
+/// its lane, amber once it is used up; a step with more than one way forward names each way.
+
+/// Where the task ends: a ring with a check, its word under it, filled once it got there.
+
+/// An outcome that ends the task early: its name over the stub, the end's circle and word.
+
+// MARK: Steps
+
+/// What a step's card shows, as the desktop gathers it.
+
+/// A step's state at the card's top right: done and at work with their time in a pill, waiting
+/// for the person in amber, stuck in red, not started in a quiet word.
 struct TaskFlowchart<Accessory: View>: View {
   let view: TaskView
   let host: HostModel
@@ -156,12 +179,9 @@ struct TaskFlowchart<Accessory: View>: View {
     .accessibilityLabel(Text(label))
   }
 }
-
 private final class RectBox {
   var rect: CGRect = .zero
 }
-
-/// The canvas's dotted ground, still while the chart moves over it.
 private struct TaskFlowDots: View {
   var body: some View {
     Canvas { context, size in
@@ -183,8 +203,6 @@ private struct TaskFlowDots: View {
     .accessibilityHidden(true)
   }
 }
-
-/// The chart at 100%: arrows, their words, the steps and where the task ends.
 private struct TaskFlowCanvas: View {
   let view: TaskView
   let host: HostModel
@@ -213,11 +231,6 @@ private struct TaskFlowCanvas: View {
     .frame(width: layout.width, height: layout.height, alignment: .topLeading)
   }
 }
-
-// MARK: Arrows
-
-/// Whether the task took an arrow, and how often: the arrows it took that an edge stands for, by
-/// its outcomes.
 private enum TaskFlowTaken {
   static func arrows(_ view: TaskView, _ edge: TaskFlowLayout.Edge) -> [ArrowView] {
     let names = edge.outcomes.isEmpty ? [""] : edge.outcomes
@@ -242,7 +255,6 @@ private enum TaskFlowTaken {
     return edge.back ? TaskInk.amber : Palette.control
   }
 }
-
 private struct TaskFlowArrows: View {
   let view: TaskView
   let layout: TaskFlowLayout
@@ -315,9 +327,6 @@ private struct TaskFlowArrows: View {
     return head.applying(CGAffineTransform(translationX: tip.x, y: tip.y).rotated(by: angle))
   }
 }
-
-/// An arrow's words: an arrow back says its outcome and how often it may still be taken beside
-/// its lane, amber once it is used up; a step with more than one way forward names each way.
 private struct TaskFlowLabel: View {
   let view: TaskView
   let edge: TaskFlowLayout.Edge
@@ -371,8 +380,6 @@ private struct TaskFlowLabel: View {
     }
   }
 }
-
-/// Where the task ends: a ring with a check, its word under it, filled once it got there.
 private struct TaskFlowEnd: View {
   let end: TaskEnd
   let reached: Bool
@@ -389,7 +396,6 @@ private struct TaskFlowEnd: View {
     .accessibilityElement(children: .combine)
   }
 }
-
 private struct TaskEndCircle: View {
   let end: TaskEnd
   let reached: Bool
@@ -409,8 +415,6 @@ private struct TaskEndCircle: View {
     .frame(width: TaskFlowLayout.endSize, height: TaskFlowLayout.endSize)
   }
 }
-
-/// An outcome that ends the task early: its name over the stub, the end's circle and word.
 private struct TaskFlowOut: View {
   let view: TaskView
   let out: TaskFlowLayout.Out
@@ -442,10 +446,6 @@ private struct TaskFlowOut: View {
       ?? false
   }
 }
-
-// MARK: Steps
-
-/// What a step's card shows, as the desktop gathers it.
 struct TaskStepFacts {
   let step: WorkflowStep
   let state: StepState
@@ -491,7 +491,6 @@ struct TaskStepFacts {
   /// A third line when there is something to say on it.
   var height: CGFloat { sees || round2 != nil || reportedBack != nil ? 90 : 64 }
 }
-
 private struct TaskFlowNode: View {
   let view: TaskView
   let host: HostModel
@@ -666,9 +665,6 @@ private struct TaskFlowNode: View {
     }
   }
 }
-
-/// A step's state at the card's top right: done and at work with their time in a pill, waiting
-/// for the person in amber, stuck in red, not started in a quiet word.
 private struct TaskFlowState: View {
   let view: TaskView
   let facts: TaskStepFacts
