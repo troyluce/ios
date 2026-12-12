@@ -11,6 +11,16 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/cache/restore@v4
+        id: cache
+        with:
+          path: build
+          key: ios17-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
+          restore-keys: ios17-build-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Format Swift sources
+        run: |
+          swift format -i -r Kettu KettuWidgets KettuShare KettuNotifications Packages/KettuKit
+          git diff --binary > formatting.patch
       - name: Build unsigned device app
         shell: bash
         run: |
@@ -49,4 +59,11 @@ jobs:
         if: always()
         with:
           name: build-log
-          path: build.log
+          path: |
+            build.log
+            formatting.patch
+      - uses: actions/cache/save@v4
+        if: always() && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: build
+          key: ios17-build-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}

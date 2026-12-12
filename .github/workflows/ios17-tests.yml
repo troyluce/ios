@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [build/ios17]
+    paths: ['Packages/**', '.github/workflows/ios17-tests.yml']
 permissions:
   contents: read
 jobs:

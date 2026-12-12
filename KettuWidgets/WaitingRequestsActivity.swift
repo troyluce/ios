@@ -468,9 +468,7 @@ private struct ActivityCard: View {
           .lineLimit(1)
         Spacer(minLength: 8)
         if let since = shown.shown.facts.since {
-          Text(
-            "Waiting \(Text(.currentDate, format: .offset(to: since, allowedFields: [.hour, .minute], maxFieldCount: 1, sign: .never)))"
-          )
+          WaitingDuration(since: since)
           .font(.system(size: 12.5, weight: .medium))
           .monospacedDigit()
           .foregroundStyle(LiveInk.tertiary)
@@ -497,9 +495,7 @@ private struct ActivityCard: View {
           .lineLimit(1)
         Spacer(minLength: 8)
         if let since = shown.shown.facts.since {
-          Text(
-            "Waiting \(Text(.currentDate, format: .offset(to: since, allowedFields: [.hour, .minute], maxFieldCount: 1, sign: .never)))"
-          )
+          WaitingDuration(since: since)
           .font(.system(size: 12.5, weight: .medium))
           .monospacedDigit()
           .foregroundStyle(LiveInk.tertiary)
@@ -2071,6 +2067,18 @@ struct PlatformLogo: View {
   var body: some View {
     if let system = HostSystem(platform) {
       HostIcon(HostInfo(id: "", name: "", kind: .desktop, system: system.name), size: size)
+    }
+  }
+}
+
+private struct WaitingDuration: View {
+  let since: Date
+
+  var body: some View {
+    if #available(iOS 18.0, *) {
+      Text("Waiting \(Text(.currentDate, format: .offset(to: since, allowedFields: [.hour, .minute], maxFieldCount: 1, sign: .never)))")
+    } else {
+      Text("Waiting \(Text(since, style: .relative))")
     }
   }
 }
