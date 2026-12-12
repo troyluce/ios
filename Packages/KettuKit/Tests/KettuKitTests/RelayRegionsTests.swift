@@ -148,22 +148,22 @@ struct RegionVectors: Decodable {
   @Test func parsesOptionalPenaltyMsAndRejectsInvalidValues() throws {
     let raw = """
       {
-  "v": 1,
-  "serial": 10,
-  "issuedAt": 1000,
-  "regions": [
-    { "id": "default-zero", "name": "Default", "url": "https://a.relay.kettu.sh", "state": "active" },
-    { "id": "zero", "name": "Zero", "url": "https://b.relay.kettu.sh", "state": "active", "penaltyMs": 0 },
-    { "id": "loaded", "name": "Loaded", "url": "https://c.relay.kettu.sh", "state": "active", "penaltyMs": 250 },
-    { "id": "max", "name": "Max", "url": "https://d.relay.kettu.sh", "state": "active", "penaltyMs": 60000 },
-    { "id": "neg", "name": "Neg", "url": "https://e.relay.kettu.sh", "state": "active", "penaltyMs": -1 },
-    { "id": "too-big", "name": "TooBig", "url": "https://f.relay.kettu.sh", "state": "active", "penaltyMs": 60001 },
-    { "id": "float", "name": "Float", "url": "https://g.relay.kettu.sh", "state": "active", "penaltyMs": 12.5 },
-    { "id": "str", "name": "Str", "url": "https://h.relay.kettu.sh", "state": "active", "penaltyMs": "100" },
-    { "id": "null-pen", "name": "Null", "url": "https://i.relay.kettu.sh", "state": "active", "penaltyMs": null },
-    { "id": "bool-pen", "name": "Bool", "url": "https://j.relay.kettu.sh", "state": "active", "penaltyMs": true }
-  ]
-}
+        "v": 1,
+        "serial": 10,
+        "issuedAt": 1000,
+        "regions": [
+          { "id": "default-zero", "name": "Default", "url": "https://a.relay.kettu.sh", "state": "active" },
+          { "id": "zero", "name": "Zero", "url": "https://b.relay.kettu.sh", "state": "active", "penaltyMs": 0 },
+          { "id": "loaded", "name": "Loaded", "url": "https://c.relay.kettu.sh", "state": "active", "penaltyMs": 250 },
+          { "id": "max", "name": "Max", "url": "https://d.relay.kettu.sh", "state": "active", "penaltyMs": 60000 },
+          { "id": "neg", "name": "Neg", "url": "https://e.relay.kettu.sh", "state": "active", "penaltyMs": -1 },
+          { "id": "too-big", "name": "TooBig", "url": "https://f.relay.kettu.sh", "state": "active", "penaltyMs": 60001 },
+          { "id": "float", "name": "Float", "url": "https://g.relay.kettu.sh", "state": "active", "penaltyMs": 12.5 },
+          { "id": "str", "name": "Str", "url": "https://h.relay.kettu.sh", "state": "active", "penaltyMs": "100" },
+          { "id": "null-pen", "name": "Null", "url": "https://i.relay.kettu.sh", "state": "active", "penaltyMs": null },
+          { "id": "bool-pen", "name": "Bool", "url": "https://j.relay.kettu.sh", "state": "active", "penaltyMs": true }
+        ]
+      }
       """
     let payload = try JSONDecoder().decode(JSONValue.self, from: Data(raw.utf8))
     let parsed = try #require(RelayRegions.list(payload, main: Relay.main))
@@ -358,27 +358,27 @@ struct RegionVectors: Decodable {
     let pin = try #require(RegionVectors.file?.regions.list.regions.first { $0.pin != nil }?.pin)
     let raw = """
       {
-  "v": 1,
-  "serial": 9,
-  "issuedAt": 1000,
-  "regions": [
-    {
-      "id": "sh-1",
-      "name": "Shanghai",
-      "names": { "en": "Shanghai", "zh-CN": "上海" },
-      "url": "https://203.0.113.7:7443",
-      "pin": "\(pin)",
-      "state": "active"
-    },
-    {
-      "id": "bad-1",
-      "name": "Bad",
-      "names": { "bad_locale": "非法" },
-      "url": "https://hk-1.relay.kettu.sh",
-      "state": "active"
-    }
-  ]
-}
+        "v": 1,
+        "serial": 9,
+        "issuedAt": 1000,
+        "regions": [
+          {
+            "id": "sh-1",
+            "name": "Shanghai",
+            "names": { "en": "Shanghai", "zh-CN": "上海" },
+            "url": "https://203.0.113.7:7443",
+            "pin": "\(pin)",
+            "state": "active"
+          },
+          {
+            "id": "bad-1",
+            "name": "Bad",
+            "names": { "bad_locale": "非法" },
+            "url": "https://hk-1.relay.kettu.sh",
+            "state": "active"
+          }
+        ]
+      }
       """
     let payload = try JSONDecoder().decode(JSONValue.self, from: Data(raw.utf8))
     let parsed = try #require(RelayRegions.list(payload, main: Relay.main))

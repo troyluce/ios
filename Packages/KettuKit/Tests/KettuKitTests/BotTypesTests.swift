@@ -12,149 +12,149 @@ import os
   @Test func decodesBotListWithPluginChannelsBindingsAndRequests() throws {
     let json = #"""
       {
-  "bots": [
-    {
-      "id": "bot-1",
-      "name": "Dev Manager",
-      "handle": "dev",
-      "description": "Coordinates local and remote repos",
-      "avatar": { "kind": "preset", "preset": "architect", "palette": "fox" },
-      "agentId": "claude-code",
-      "model": "claude-sonnet-4-5",
-      "effort": "high",
-      "targets": [
-        { "hostId": null, "projectPath": "/Users/dev/kettu", "projectName": "kettu" },
-        { "hostId": "host-linux", "projectPath": "/srv/relay", "projectName": "relay" }
-      ],
-      "scope": { "level": "commands", "web": true },
-      "limits": { "maxConcurrent": 4, "maxDaily": 50, "timeLimitMinutes": 60, "maxUnattendedRounds": 10 },
-      "channels": {
-        "plugin:kettu-telegram:bot": {
-          "enabled": true,
-          "replyMode": "summary"
-        },
-        "plugin:kettu-github:issues": {
-          "enabled": true,
-          "replyMode": "review_first",
-          "scope": ["KettuAI/kettu", "KettuAI/ios"]
-        }
-      },
-      "paused": false,
-      "mainSessionId": "sess-main-1",
-      "createdAt": 1700000000000,
-      "updatedAt": 1700000500000,
-      "roleMarkdown": "# Dev Manager\nKeep builds green.",
-      "status": "needs_you",
-      "activeCount": 2,
-      "needsYouCount": 1,
-      "pendingHostCount": 0,
-      "todayCount": 8,
-      "memoryCount": 3,
-      "lastActivityAt": 1700000600000
-    }
-  ],
-  "requests": [
-    {
-      "id": "req-1",
-      "botId": "bot-1",
-      "title": "Fix relay reconnect race",
-      "prompt": "Fix the reconnect race in internal/tunnel",
-      "source": {
-        "kind": "channel",
-        "channelKey": "plugin:kettu-telegram:bot",
-        "channelTitle": "Telegram Bot",
-        "channelShortLabel": "TG",
-        "deliveryId": "del-42",
-        "chatId": "12345",
-        "senderLabel": "Owner",
-        "repliedAt": null
-      },
-      "targetHostId": "host-linux",
-      "targetHostName": "Linux DevBox",
-      "targetPlatform": "linux",
-      "projectPath": "/srv/relay",
-      "projectName": "relay",
-      "agentId": "codex",
-      "model": "gpt-5.2-codex",
-      "scope": { "level": "commands", "web": false },
-      "worktree": true,
-      "branch": "fix/reconnect",
-      "sessionId": "sess-work-1",
-      "status": "waiting_user",
-      "summary": null,
-      "error": null,
-      "dedupKey": "ch:plugin:kettu-telegram:bot:99",
-      "createdAt": 1700000500000,
-      "updatedAt": 1700000600000,
-      "startedAt": 1700000510000,
-      "endedAt": null,
-      "archivedAt": null
-    }
-  ],
-  "channels": [
-    {
-      "channelKey": "plugin:kettu-telegram:bot",
-      "pluginId": "kettu-telegram",
-      "pluginName": "kettu-telegram",
-      "pluginTitle": "Telegram Bridge",
-      "pluginIcon": "icon.png",
-      "channelId": "bot",
-      "title": { "en": "Telegram", "zh-CN": "Telegram" },
-      "description": { "en": "Chat with Bots over Telegram", "zh-CN": "通过 Telegram 与 Bot 对话" },
-      "shortLabel": "TG",
-      "capabilities": {
-        "direct": true,
-        "group": true,
-        "pairing": true,
-        "replyModes": ["summary", "full"],
-        "scopes": false
-      },
-      "howToAsk": "@{{handle}} <task>",
-      "missingRequiredSettings": [],
-      "config": {
-        "enabled": true,
-        "defaultBotId": "bot-1",
-        "ownerIds": ["12345"],
-        "allowGroupMention": true,
-        "allowedChatIds": ["-1001"]
-      },
-      "state": "connected",
-      "detail": "@kettu_dev_bot",
-      "connectedAt": 1700000200000,
-      "pairingCode": { "code": "654321", "expiresAt": 1700000900000 }
-    },
-    {
-      "channelKey": "plugin:kettu-github:issues",
-      "pluginId": "kettu-github",
-      "pluginName": "kettu-github",
-      "pluginTitle": "GitHub Connector",
-      "pluginIcon": null,
-      "channelId": "issues",
-      "title": { "en": "GitHub Issues", "zh-CN": "GitHub 议题" },
-      "shortLabel": "GH",
-      "capabilities": {
-        "direct": false,
-        "group": true,
-        "pairing": false,
-        "replyModes": ["review_first", "auto", "kettu_only"],
-        "scopes": true
-      },
-      "howToAsk": "@kettu-bots @{{handle}} <task>",
-      "missingRequiredSettings": ["webhookSecret"],
-      "config": {
-        "enabled": false,
-        "defaultBotId": null,
-        "ownerIds": [],
-        "allowGroupMention": false,
-        "allowedChatIds": []
-      },
-      "state": "off",
-      "detail": null,
-      "connectedAt": null,
-      "pairingCode": null
-    }
-  ]
-}
+        "bots": [
+          {
+            "id": "bot-1",
+            "name": "Dev Manager",
+            "handle": "dev",
+            "description": "Coordinates local and remote repos",
+            "avatar": { "kind": "preset", "preset": "architect", "palette": "fox" },
+            "agentId": "claude-code",
+            "model": "claude-sonnet-4-5",
+            "effort": "high",
+            "targets": [
+              { "hostId": null, "projectPath": "/Users/dev/kettu", "projectName": "kettu" },
+              { "hostId": "host-linux", "projectPath": "/srv/relay", "projectName": "relay" }
+            ],
+            "scope": { "level": "commands", "web": true },
+            "limits": { "maxConcurrent": 4, "maxDaily": 50, "timeLimitMinutes": 60, "maxUnattendedRounds": 10 },
+            "channels": {
+              "plugin:kettu-telegram:bot": {
+                "enabled": true,
+                "replyMode": "summary"
+              },
+              "plugin:kettu-github:issues": {
+                "enabled": true,
+                "replyMode": "review_first",
+                "scope": ["KettuAI/kettu", "KettuAI/ios"]
+              }
+            },
+            "paused": false,
+            "mainSessionId": "sess-main-1",
+            "createdAt": 1700000000000,
+            "updatedAt": 1700000500000,
+            "roleMarkdown": "# Dev Manager\nKeep builds green.",
+            "status": "needs_you",
+            "activeCount": 2,
+            "needsYouCount": 1,
+            "pendingHostCount": 0,
+            "todayCount": 8,
+            "memoryCount": 3,
+            "lastActivityAt": 1700000600000
+          }
+        ],
+        "requests": [
+          {
+            "id": "req-1",
+            "botId": "bot-1",
+            "title": "Fix relay reconnect race",
+            "prompt": "Fix the reconnect race in internal/tunnel",
+            "source": {
+              "kind": "channel",
+              "channelKey": "plugin:kettu-telegram:bot",
+              "channelTitle": "Telegram Bot",
+              "channelShortLabel": "TG",
+              "deliveryId": "del-42",
+              "chatId": "12345",
+              "senderLabel": "Owner",
+              "repliedAt": null
+            },
+            "targetHostId": "host-linux",
+            "targetHostName": "Linux DevBox",
+            "targetPlatform": "linux",
+            "projectPath": "/srv/relay",
+            "projectName": "relay",
+            "agentId": "codex",
+            "model": "gpt-5.2-codex",
+            "scope": { "level": "commands", "web": false },
+            "worktree": true,
+            "branch": "fix/reconnect",
+            "sessionId": "sess-work-1",
+            "status": "waiting_user",
+            "summary": null,
+            "error": null,
+            "dedupKey": "ch:plugin:kettu-telegram:bot:99",
+            "createdAt": 1700000500000,
+            "updatedAt": 1700000600000,
+            "startedAt": 1700000510000,
+            "endedAt": null,
+            "archivedAt": null
+          }
+        ],
+        "channels": [
+          {
+            "channelKey": "plugin:kettu-telegram:bot",
+            "pluginId": "kettu-telegram",
+            "pluginName": "kettu-telegram",
+            "pluginTitle": "Telegram Bridge",
+            "pluginIcon": "icon.png",
+            "channelId": "bot",
+            "title": { "en": "Telegram", "zh-CN": "Telegram" },
+            "description": { "en": "Chat with Bots over Telegram", "zh-CN": "通过 Telegram 与 Bot 对话" },
+            "shortLabel": "TG",
+            "capabilities": {
+              "direct": true,
+              "group": true,
+              "pairing": true,
+              "replyModes": ["summary", "full"],
+              "scopes": false
+            },
+            "howToAsk": "@{{handle}} <task>",
+            "missingRequiredSettings": [],
+            "config": {
+              "enabled": true,
+              "defaultBotId": "bot-1",
+              "ownerIds": ["12345"],
+              "allowGroupMention": true,
+              "allowedChatIds": ["-1001"]
+            },
+            "state": "connected",
+            "detail": "@kettu_dev_bot",
+            "connectedAt": 1700000200000,
+            "pairingCode": { "code": "654321", "expiresAt": 1700000900000 }
+          },
+          {
+            "channelKey": "plugin:kettu-github:issues",
+            "pluginId": "kettu-github",
+            "pluginName": "kettu-github",
+            "pluginTitle": "GitHub Connector",
+            "pluginIcon": null,
+            "channelId": "issues",
+            "title": { "en": "GitHub Issues", "zh-CN": "GitHub 议题" },
+            "shortLabel": "GH",
+            "capabilities": {
+              "direct": false,
+              "group": true,
+              "pairing": false,
+              "replyModes": ["review_first", "auto", "kettu_only"],
+              "scopes": true
+            },
+            "howToAsk": "@kettu-bots @{{handle}} <task>",
+            "missingRequiredSettings": ["webhookSecret"],
+            "config": {
+              "enabled": false,
+              "defaultBotId": null,
+              "ownerIds": [],
+              "allowGroupMention": false,
+              "allowedChatIds": []
+            },
+            "state": "off",
+            "detail": null,
+            "connectedAt": null,
+            "pairingCode": null
+          }
+        ]
+      }
       """#
 
     let list = try JSONDecoder().decode(BotList.self, from: Data(json.utf8))
@@ -247,30 +247,30 @@ import os
   @Test func decodesSessionSummaryOriginAndBotRefWithoutBreakingOlderHosts() throws {
     let botWorkJSON = #"""
       {
-  "id": "s-work",
-  "agentId": "codex",
-  "projectPath": "/srv/relay",
-  "scratch": false,
-  "title": "Fix relay race",
-  "status": "awaiting_permission",
-  "attention": "permission",
-  "permissionCount": 1,
-  "createdAt": 100,
-  "updatedAt": 200,
-  "parentId": null,
-  "origin": "bot_work",
-  "bot": {
-    "botId": "bot-1",
-    "role": "work",
-    "requestId": "req-1",
-    "homeHostId": "host-mac",
-    "botName": "Dev Manager",
-    "botHandle": "dev",
-    "sourceKind": "channel"
-  },
-  "description": null,
-  "missing": false
-}
+        "id": "s-work",
+        "agentId": "codex",
+        "projectPath": "/srv/relay",
+        "scratch": false,
+        "title": "Fix relay race",
+        "status": "awaiting_permission",
+        "attention": "permission",
+        "permissionCount": 1,
+        "createdAt": 100,
+        "updatedAt": 200,
+        "parentId": null,
+        "origin": "bot_work",
+        "bot": {
+          "botId": "bot-1",
+          "role": "work",
+          "requestId": "req-1",
+          "homeHostId": "host-mac",
+          "botName": "Dev Manager",
+          "botHandle": "dev",
+          "sourceKind": "channel"
+        },
+        "description": null,
+        "missing": false
+      }
       """#
     let activeWork = try JSONDecoder().decode(SessionSummary.self, from: Data(botWorkJSON.utf8))
     #expect(activeWork.origin == .botWork)
@@ -289,21 +289,21 @@ import os
 
     let legacyJSON = #"""
       {
-  "id": "s-user",
-  "agentId": "claude-code",
-  "projectPath": "/Users/dev/kettu",
-  "scratch": false,
-  "title": "Normal session",
-  "status": "ready",
-  "attention": "none",
-  "permissionCount": 0,
-  "createdAt": 100,
-  "updatedAt": 200,
-  "parentId": null,
-  "origin": "user",
-  "description": null,
-  "missing": false
-}
+        "id": "s-user",
+        "agentId": "claude-code",
+        "projectPath": "/Users/dev/kettu",
+        "scratch": false,
+        "title": "Normal session",
+        "status": "ready",
+        "attention": "none",
+        "permissionCount": 0,
+        "createdAt": 100,
+        "updatedAt": 200,
+        "parentId": null,
+        "origin": "user",
+        "description": null,
+        "missing": false
+      }
       """#
     let legacy = try JSONDecoder().decode(SessionSummary.self, from: Data(legacyJSON.utf8))
     #expect(legacy.origin == .user)
@@ -580,20 +580,20 @@ import os
 
     let targetJSON = #"""
       {
-  "hostId": null,
-  "name": "MacBook Pro",
-  "platform": "darwin",
-  "online": true,
-  "self": true,
-  "projects": [
-    { "path": "/Users/dev/Kettu", "name": "Kettu" },
-    { "path": "/Users/dev/ios", "name": "ios" }
-  ],
-  "agents": [
-    { "id": "claude-code", "name": "Claude Code", "ready": true, "mcp": true }
-  ],
-  "load": { "cpuPct": 18.5, "memPct": 44.0, "workingSessions": 2 }
-}
+        "hostId": null,
+        "name": "MacBook Pro",
+        "platform": "darwin",
+        "online": true,
+        "self": true,
+        "projects": [
+          { "path": "/Users/dev/Kettu", "name": "Kettu" },
+          { "path": "/Users/dev/ios", "name": "ios" }
+        ],
+        "agents": [
+          { "id": "claude-code", "name": "Claude Code", "ready": true, "mcp": true }
+        ],
+        "load": { "cpuPct": 18.5, "memPct": 44.0, "workingSessions": 2 }
+      }
       """#
     let target = try JSONDecoder().decode(BotHostTarget.self, from: Data(targetJSON.utf8))
     #expect(target.hostId == nil)
@@ -609,29 +609,29 @@ import os
 
     let workspaceListJSON = #"""
       {
-  "botId": "bot-1",
-  "displayPath": "bots/dev/workspace",
-  "currentPath": "",
-  "totalBytes": 25190,
-  "entries": [
-    {
-      "name": "inbox",
-      "path": "inbox",
-      "kind": "folder",
-      "size": 12000,
-      "itemCount": 4,
-      "updatedAt": 1700000100000
-    },
-    {
-      "name": "v0.1.36-release-checklist.md",
-      "path": "v0.1.36-release-checklist.md",
-      "kind": "file",
-      "size": 4300,
-      "itemCount": null,
-      "updatedAt": 1700000500000
-    }
-  ]
-}
+        "botId": "bot-1",
+        "displayPath": "bots/dev/workspace",
+        "currentPath": "",
+        "totalBytes": 25190,
+        "entries": [
+          {
+            "name": "inbox",
+            "path": "inbox",
+            "kind": "folder",
+            "size": 12000,
+            "itemCount": 4,
+            "updatedAt": 1700000100000
+          },
+          {
+            "name": "v0.1.36-release-checklist.md",
+            "path": "v0.1.36-release-checklist.md",
+            "kind": "file",
+            "size": 4300,
+            "itemCount": null,
+            "updatedAt": 1700000500000
+          }
+        ]
+      }
       """#
     let workspaceList = try JSONDecoder().decode(BotWorkspaceList.self, from: Data(workspaceListJSON.utf8))
     #expect(workspaceList.botId == "bot-1")
@@ -645,12 +645,12 @@ import os
 
     let fileJSON = #"""
       {
-  "path": "v0.1.36-release-checklist.md",
-  "content": "# Release Checklist\n- [x] Verify iOS build",
-  "truncated": false,
-  "size": 4300,
-  "binary": false
-}
+        "path": "v0.1.36-release-checklist.md",
+        "content": "# Release Checklist\n- [x] Verify iOS build",
+        "truncated": false,
+        "size": 4300,
+        "binary": false
+      }
       """#
     let fileContent = try JSONDecoder().decode(BotWorkspaceFileContent.self, from: Data(fileJSON.utf8))
     #expect(fileContent.path == "v0.1.36-release-checklist.md")

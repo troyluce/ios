@@ -12,11 +12,11 @@ struct MediaAndFileLinkTests {
   @Test func prepareMarkdownWrapsSpacedLocalImagesAndLinks() {
     let input = """
       Inline image: ![shot](/Users/alice/My Shots/qa-1.jpg)
-Relative spaced image: ![grid](./output images/qa-2.png)
-Home spaced image: ![home](~/Desktop/My Folder/preview.webp)
-Spaced relative file: ![spu](SPU 01/qa-1.jpg)
-Spaced link: [qa-1.jpg](/Users/alice/My Shots/qa-1.jpg)
-Spaced file URI: [qa-1.jpg](file:///Users/alice/My Shots/qa-1.jpg)
+      Relative spaced image: ![grid](./output images/qa-2.png)
+      Home spaced image: ![home](~/Desktop/My Folder/preview.webp)
+      Spaced relative file: ![spu](SPU 01/qa-1.jpg)
+      Spaced link: [qa-1.jpg](/Users/alice/My Shots/qa-1.jpg)
+      Spaced file URI: [qa-1.jpg](file:///Users/alice/My Shots/qa-1.jpg)
       """
     let prepared = MediaReferences.prepareMarkdown(input)
     #expect(prepared.contains("![shot](</Users/alice/My Shots/qa-1.jpg>)"))
@@ -30,11 +30,11 @@ Spaced file URI: [qa-1.jpg](file:///Users/alice/My Shots/qa-1.jpg)
   @Test func prepareMarkdownLeavesCodeAndStandardLinksUntouched() {
     let input = """
       Web link with title: [Kettu](https://kettu.sh "Kettu Home")
-Inline code: `![shot](/Users/alice/My Shots/qa-1.jpg)`
-```markdown
-![shot](/Users/alice/My Shots/qa-1.jpg)
-```
-    ![indented](/Users/alice/My Shots/qa-1.jpg)
+      Inline code: `![shot](/Users/alice/My Shots/qa-1.jpg)`
+      ```markdown
+      ![shot](/Users/alice/My Shots/qa-1.jpg)
+      ```
+          ![indented](/Users/alice/My Shots/qa-1.jpg)
       """
     let prepared = MediaReferences.prepareMarkdown(input)
     #expect(prepared == input)
@@ -51,11 +51,11 @@ Inline code: `![shot](/Users/alice/My Shots/qa-1.jpg)`
   @Test func extractsExplicitImagesWithSpacesAndCJK() {
     let markdown = """
       ![图1](/Users/alice/中文目录/qa-1.jpg)
-![图2](/Users/alice/My Shots/qa-2.png)
-![图3](./sub/qa-3.webp)
-![图4](file:///Users/alice/%E4%B8%AD%E6%96%87/qa-4.jpg)
-![图5](SPU 01/qa-5.jpg)
-[qa-6.jpg](file:///Users/alice/中文 目录/qa-6.jpg)
+      ![图2](/Users/alice/My Shots/qa-2.png)
+      ![图3](./sub/qa-3.webp)
+      ![图4](file:///Users/alice/%E4%B8%AD%E6%96%87/qa-4.jpg)
+      ![图5](SPU 01/qa-5.jpg)
+      [qa-6.jpg](file:///Users/alice/中文 目录/qa-6.jpg)
       """
     let refs = MediaReferences.references(inMarkdown: markdown)
     #expect(
@@ -72,7 +72,7 @@ Inline code: `![shot](/Users/alice/My Shots/qa-1.jpg)`
   @Test func ignoresGlobPatternsInInlineCodeAndLinks() {
     let markdown = """
       Checked all `qa-*.jpg` collages and `img_?.png` files, plus [wildcards](out/qa-*.jpg).
-Real file: `out/qa-1.jpg`.
+      Real file: `out/qa-1.jpg`.
       """
     let refs = MediaReferences.references(inMarkdown: markdown)
     #expect(refs == [MediaReference(path: "out/qa-1.jpg", origin: .text)])
@@ -93,10 +93,10 @@ Real file: `out/qa-1.jpg`.
   @Test func extractsMediaLinksFromMarkdownTables() {
     let markdown = """
       | SPU | Link |
-| --- | --- |
-| SPU-1 | [qa-1.jpg](spu1/qa-1.jpg) |
-| SPU-2 | [qa-1.jpg](/Users/alice/中文/spu2/qa-1.jpg) |
-| SPU-3 | [qa-1.jpg](file:///Users/alice/My%20Shots/spu3/qa-1.jpg) |
+      | --- | --- |
+      | SPU-1 | [qa-1.jpg](spu1/qa-1.jpg) |
+      | SPU-2 | [qa-1.jpg](/Users/alice/中文/spu2/qa-1.jpg) |
+      | SPU-3 | [qa-1.jpg](file:///Users/alice/My%20Shots/spu3/qa-1.jpg) |
       """
     let refs = MediaReferences.references(inMarkdown: markdown)
     #expect(
@@ -110,9 +110,9 @@ Real file: `out/qa-1.jpg`.
   @Test func extractsHiddenFolderFileURILinksInNestedLists() {
     let markdown = """
       - **高清静态并排对比图**：
-  - 英文首屏（浅色）：[compare-en-light-hero.png](file:///Users/alice/DevProjects/KettuAI/.kettu-review/readme-compare/compare-en-light-hero.png)
-  - 英文首屏（深色）：[compare-en-dark-hero.png](file:///Users/alice/DevProjects/KettuAI/.kettu-review/readme-compare/compare-en-dark-hero.png)
-  - 下载表与正文（英文 / 中文）：[compare-en-body.png](file:///Users/alice/DevProjects/KettuAI/.kettu-review/readme-compare/compare-en-body.png) · [compare-zh-body.png](file:///Users/alice/DevProjects/KettuAI/.kettu-review/readme-compare/compare-zh-body.png)
+        - 英文首屏（浅色）：[compare-en-light-hero.png](file:///Users/alice/DevProjects/KettuAI/.kettu-review/readme-compare/compare-en-light-hero.png)
+        - 英文首屏（深色）：[compare-en-dark-hero.png](file:///Users/alice/DevProjects/KettuAI/.kettu-review/readme-compare/compare-en-dark-hero.png)
+        - 下载表与正文（英文 / 中文）：[compare-en-body.png](file:///Users/alice/DevProjects/KettuAI/.kettu-review/readme-compare/compare-en-body.png) · [compare-zh-body.png](file:///Users/alice/DevProjects/KettuAI/.kettu-review/readme-compare/compare-zh-body.png)
       """
     let refs = MediaReferences.references(inMarkdown: markdown)
     #expect(
@@ -136,7 +136,7 @@ Real file: `out/qa-1.jpg`.
     let markdown = """
       Generated `spu1/qa-1.jpg`.
 
-![Preview](./spu1/qa-1.jpg)
+      ![Preview](./spu1/qa-1.jpg)
       """
     let refs = MediaReferences.references(inMarkdown: markdown)
     #expect(refs.count == 1)
@@ -147,9 +147,9 @@ Real file: `out/qa-1.jpg`.
   @Test func ignoresRemoteWebImagesAndNonLocalFileHosts() {
     let markdown = """
       ![web](https://example.com/photo.png)
-![proto](//cdn.example.com/photo.png)
-![unc](file://evil.example/share/photo.png)
-[mail](mailto:test@example.com)
+      ![proto](//cdn.example.com/photo.png)
+      ![unc](file://evil.example/share/photo.png)
+      [mail](mailto:test@example.com)
       """
     #expect(MediaReferences.references(inMarkdown: markdown).isEmpty)
   }
@@ -393,10 +393,10 @@ Real file: `out/qa-1.jpg`.
     let markdown = """
       源文件放在 `launch/video/src/`。
 
-严格沿用 `kettu-ios-zh.mp4` 同款真机比例。
+      严格沿用 `kettu-ios-zh.mp4` 同款真机比例。
 
-- 输出目录 `/tmp/shots/`
-- 另一列表项 `clip.mp4`
+      - 输出目录 `/tmp/shots/`
+      - 另一列表项 `clip.mp4`
       """
     let refs = MediaReferences.references(inMarkdown: markdown)
     #expect(
