@@ -1,5 +1,6 @@
 <div align="center">
 
+<!-- iOS 17 fork: see docs/ios17.md for unsigned IPA builds and compatibility notes. -->
 <h1>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/lockup-horizontal-dark.svg">

@@ -103,7 +103,7 @@ public struct ThreadState: Sendable {
   /// A number for each entry's content, new whenever an entry changes in any thread, so what was
   /// measured of an entry before is known to still hold without comparing the entry.
   public private(set) var versions: [String: Int] = [:]
-  private static let lastVersion = Atomic(0)
+  private static let lastVersion = OSAllocatedUnfairLock(uncheckedState: 0)
 
   /// Builds the thread off the caller's actor, since decoding a long one takes a while.
   @concurrent
@@ -317,7 +317,12 @@ public struct ThreadState: Sendable {
     versions[id] = Self.nextVersion()
   }
 
-  private static func nextVersion() -> Int { lastVersion.add(1, ordering: .relaxed).newValue }
+  private static func nextVersion() -> Int {
+    lastVersion.withLockUnchecked { value in
+      value &+= 1
+      return value
+    }
+  }
 
   private static func decodeSwarm(from sessionJSON: JSONObject) -> SwarmSnapshot? {
     guard let raw = sessionJSON["swarm"], raw != .null else { return nil }
