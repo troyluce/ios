@@ -5,7 +5,7 @@ let package = Package(
   name: "KettuKit",
   defaultLocalization: "en",
   // macOS only so `swift test` runs on the host; the app is iOS only.
-  platforms: [.iOS(.v18), .macOS(.v15)],
+  platforms: [.iOS(.v17), .macOS(.v15)],
   products: [
     .library(name: "KettuKit", targets: ["KettuKit"]),
     .library(name: "KettuHighlight", targets: ["KettuHighlight"]),
