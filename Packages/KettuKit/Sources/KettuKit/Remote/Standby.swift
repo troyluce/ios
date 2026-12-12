@@ -1,5 +1,5 @@
 import Foundation
-import Synchronization
+import os
 import os
 
 /// A transport whose reader can let go of it without losing what is on its way, so a connection
@@ -19,7 +19,7 @@ final class HandoffTransport: Transport {
   }
 
   let inner: any Transport
-  private let state = Mutex(State())
+  private let state = OSAllocatedUnfairLock(uncheckedState: State())
 
   init(_ inner: any Transport) {
     self.inner = inner
@@ -37,7 +37,7 @@ final class HandoffTransport: Transport {
     startPump()
     return try await withTaskCancellationHandler {
       try await withCheckedThrowingContinuation { continuation in
-        let (ready, pump) = state.withLock { state -> (Result<Data, any Error>?, CheckedContinuation<Void, Never>?) in
+        let (ready, pump) = state.withLockUnchecked { state -> (Result<Data, any Error>?, CheckedContinuation<Void, Never>?) in
           if !state.ready.isEmpty {
             let message = state.ready.removeFirst()
             defer { if state.ready.isEmpty { state.pump = nil } }
@@ -57,7 +57,7 @@ final class HandoffTransport: Transport {
 
   /// Lets the waiting read go with `Released`; what comes next waits for the next reader.
   func release() {
-    let reader = state.withLock { state in
+    let reader = state.withLockUnchecked { state in
       defer { state.reader = nil }
       return state.reader
     }
@@ -66,7 +66,7 @@ final class HandoffTransport: Transport {
 
   /// Puts a message read but not handled back, for the next reader to get first.
   func putBack(_ message: Data) {
-    let reader = state.withLock { state -> CheckedContinuation<Data, any Error>? in
+    let reader = state.withLockUnchecked { state -> CheckedContinuation<Data, any Error>? in
       if let reader = state.reader {
         state.reader = nil
         return reader
@@ -78,7 +78,7 @@ final class HandoffTransport: Transport {
   }
 
   private func startPump() {
-    let start = state.withLock { state in
+    let start = state.withLockUnchecked { state in
       defer { state.pumping = true }
       return !state.pumping
     }
@@ -91,7 +91,7 @@ final class HandoffTransport: Transport {
         } catch {
           result = .failure(error)
         }
-        let reader = state.withLock { state -> CheckedContinuation<Data, any Error>? in
+        let reader = state.withLockUnchecked { state -> CheckedContinuation<Data, any Error>? in
           switch result {
           case .success(let message):
             if let reader = state.reader {
@@ -111,7 +111,7 @@ final class HandoffTransport: Transport {
         } else if case .success = result {
           // Waits until a reader takes it, so the host's sending still waits on this side's reading.
           await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            let taken = state.withLock { state in
+            let taken = state.withLockUnchecked { state in
               if state.ready.isEmpty { return true }
               state.pump = continuation
               return false
@@ -154,7 +154,7 @@ final class AsideConnection: Sendable {
   let transport: HandoffTransport
   private let normalQuiet: Duration
   private let normalAnswer: Duration
-  private let state: Mutex<State>
+  private let state: OSAllocatedUnfairLock<State>
   private let events: @Sendable (AsideConnection, Event) -> Void
 
   /// - Parameters:
@@ -166,30 +166,30 @@ final class AsideConnection: Sendable {
     self.transport = transport
     self.normalQuiet = quiet
     self.normalAnswer = answer
-    self.state = Mutex(State(channel: channel, reach: reach))
+    self.state = OSAllocatedUnfairLock(uncheckedState: State(channel: channel, reach: reach))
     self.events = events
     Task { await read() }
     scheduleKeepAlive(at: ContinuousClock.now + quiet)
   }
 
   /// Current route metadata for this connection, updated under lock when region lists refresh.
-  var reach: HostReach { state.withLock { $0.reach } }
+  var reach: HostReach { state.withLockUnchecked { $0.reach } }
 
   /// Updates the route metadata for this connection atomically under the state lock.
   func updateReach(_ next: HostReach) {
-    state.withLock { $0.reach = next }
+    state.withLockUnchecked { $0.reach = next }
   }
 
   /// Open, and the host's standby for the session.
-  var isStanding: Bool { state.withLock { $0.standing && !$0.done } }
+  var isStanding: Bool { state.withLockUnchecked { $0.standing && !$0.done } }
 
-  var isOpen: Bool { state.withLock { !$0.done } }
+  var isOpen: Bool { state.withLockUnchecked { !$0.done } }
 
   /// 网络变化时以短计时（例如 2 秒发 ping，再 3 秒无回即放下）快速验证待命连接是否仍存活。
   func verify(quiet: Duration, answer: Duration) {
     let now = ContinuousClock.now
     enum Action { case none, pingAndWait(ContinuousClock.Instant), wait(ContinuousClock.Instant) }
-    let action = state.withLock { state -> Action in
+    let action = state.withLockUnchecked { state -> Action in
       guard !state.done else { return .none }
       state.quickQuiet = quiet
       state.quickAnswer = answer
@@ -216,7 +216,7 @@ final class AsideConnection: Sendable {
   /// read, as for a resuming hello. The transport and the channel are the caller's from here on;
   /// nil when the connection ended already.
   func promote(received: Int) -> (HandoffTransport, NoiseChannel)? {
-    let (channel, task) = state.withLock { state -> (NoiseChannel?, Task<Void, Never>?) in
+    let (channel, task) = state.withLockUnchecked { state -> (NoiseChannel?, Task<Void, Never>?) in
       guard !state.done else { return (nil, nil) }
       state.done = true
       let task = state.keepaliveTask
@@ -240,7 +240,7 @@ final class AsideConnection: Sendable {
   }
 
   func close() {
-    let (wasOpen, task) = state.withLock { state -> (Bool, Task<Void, Never>?) in
+    let (wasOpen, task) = state.withLockUnchecked { state -> (Bool, Task<Void, Never>?) in
       defer { state.done = true }
       let task = state.keepaliveTask
       state.keepaliveTask = nil
@@ -261,7 +261,7 @@ final class AsideConnection: Sendable {
         return end()
       }
       // Opened only while this side still reads the connection; otherwise the next reader does.
-      let opened = state.withLock { state -> Result<NoiseChannel.Message?, any Error>? in
+      let opened = state.withLockUnchecked { state -> Result<NoiseChannel.Message?, any Error>? in
         guard !state.done else { return nil }
         state.heardAt = .now
         // 收到主机回应即确认连接存活，退出切网一次性短计时验证窗口
@@ -279,13 +279,13 @@ final class AsideConnection: Sendable {
       case "ping":
         send(["type": "pong"])
       case "pong":
-        let pinged = state.withLock { state in
+        let pinged = state.withLockUnchecked { state in
           defer { state.pingedAt = nil }
           return state.pingedAt
         }
         if let pinged { events(self, .rtt(.now - pinged)) }
       case "standby":
-        let first = state.withLock { state in
+        let first = state.withLockUnchecked { state in
           defer { state.standing = true }
           return !state.standing && !state.done
         }
@@ -310,7 +310,7 @@ final class AsideConnection: Sendable {
         due = next
       }
     }
-    let oldTask = state.withLock { state -> Task<Void, Never>? in
+    let oldTask = state.withLockUnchecked { state -> Task<Void, Never>? in
       guard !state.done else { return nextTask }
       let old = state.keepaliveTask
       state.keepaliveTask = nextTask
@@ -322,7 +322,7 @@ final class AsideConnection: Sendable {
   /// 执行一次待命连接保活判断，返回下次检查时刻；返回 `nil` 表示已结束。
   private func checkKeepAlive(at now: ContinuousClock.Instant) -> ContinuousClock.Instant? {
     enum Step { case stop, silent, ping(Duration), wait(ContinuousClock.Instant) }
-    let step = state.withLock { state -> Step in
+    let step = state.withLockUnchecked { state -> Step in
       if state.done { return .stop }
       let quiet = state.quickQuiet ?? normalQuiet
       let answer = state.quickAnswer ?? normalAnswer
@@ -349,7 +349,7 @@ final class AsideConnection: Sendable {
   }
 
   private func send(_ value: JSONValue) {
-    let failed = state.withLock { state -> Bool in
+    let failed = state.withLockUnchecked { state -> Bool in
       guard !state.done else { return false }
       do {
         for frame in try state.channel.seal(.json(value)) { try transport.send(frame) }
@@ -362,7 +362,7 @@ final class AsideConnection: Sendable {
   }
 
   private func end() {
-    let (wasOpen, task) = state.withLock { state -> (Bool, Task<Void, Never>?) in
+    let (wasOpen, task) = state.withLockUnchecked { state -> (Bool, Task<Void, Never>?) in
       defer { state.done = true }
       let task = state.keepaliveTask
       state.keepaliveTask = nil

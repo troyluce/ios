@@ -1,21 +1,21 @@
 import Foundation
-import Synchronization
+import os
 import Testing
 
 @testable import KettuKit
 
 /// How often a test's channel dialed the host.
 private final class Dials: Sendable {
-  let count = Mutex(0)
-  var value: Int { count.withLock { $0 } }
+  let count = OSAllocatedUnfairLock(uncheckedState: 0)
+  var value: Int { count.withLockUnchecked { $0 } }
 }
 
 /// The account this device is signed in to, as a test changes it.
 private final class SignedIn: Sendable {
-  let value: Mutex<String?>
-  init(_ account: String?) { value = Mutex(account) }
-  func set(_ account: String?) { value.withLock { $0 = account } }
-  var now: String? { value.withLock { $0 } }
+  let value: OSAllocatedUnfairLock<String?>
+  init(_ account: String?) { value = OSAllocatedUnfairLock(uncheckedState: account) }
+  func set(_ account: String?) { value.withLockUnchecked { $0 = account } }
+  var now: String? { value.withLockUnchecked { $0 } }
   var read: @Sendable () -> String? { { [self] in self.now } }
 }
 
@@ -27,7 +27,7 @@ extension Setup {
       store: store, account: account.read, timing: fastTiming,
       connect: { address in
         guard address.host == "127.0.0.1" else { throw TransportError.closed }
-        dials?.count.withLock { $0 += 1 }
+        dials?.count.withLockUnchecked { $0 += 1 }
         return await host.connect()
       })
   }
@@ -466,7 +466,7 @@ extension Setup {
     let request = try #require(try await client.pendingDiscovery())
     #expect(request.requestId == 4 && request.confirm?.deviceConfirmed == true)
     #expect(try await client.pendingDiscovery() == nil)
-    #expect(channel.asked.withLock { $0 }.map(\.0) == ["remote.pendingDiscovery", "remote.pendingDiscovery"])
+    #expect(channel.asked.withLockUnchecked { $0 }.map(\.0) == ["remote.pendingDiscovery", "remote.pendingDiscovery"])
   }
 
   @Test func answersARequestAndHearsWhenItWasGone() async throws {
@@ -474,7 +474,7 @@ extension Setup {
     let client = HostClient(channel: channel)
     #expect(try await client.answerDiscovery(4, add: true, name: "Sam's iPad"))
     #expect(try await !client.answerDiscovery(4, add: false, name: "Sam's iPad"))
-    let first = try #require(channel.asked.withLock { $0 }.first)
+    let first = try #require(channel.asked.withLockUnchecked { $0 }.first)
     #expect(first.0 == "remote.answerDiscovery")
     #expect(first.1 == ["requestId": 4, "add": true, "name": "Sam's iPad"])
   }
@@ -486,14 +486,14 @@ extension Setup {
 
 /// Answers each request with the next of its results, as JSON text.
 private final class Answering: HostChannel {
-  let asked = Mutex<[(String, JSONValue)]>([])
-  private let results: Mutex<[String]>
+  let asked = OSAllocatedUnfairLock<[(String, JSONValue)]>(uncheckedState: [])
+  private let results: OSAllocatedUnfairLock<[String]>
 
-  init(_ results: [String]) { self.results = Mutex(results) }
+  init(_ results: [String]) { self.results = OSAllocatedUnfairLock(uncheckedState: results) }
 
   func request(_ method: String, _ params: JSONValue) async throws -> JSONValue {
-    asked.withLock { $0.append((method, params)) }
-    let text = results.withLock { $0.isEmpty ? "null" : $0.removeFirst() }
+    asked.withLockUnchecked { $0.append((method, params)) }
+    let text = results.withLockUnchecked { $0.isEmpty ? "null" : $0.removeFirst() }
     return try JSONDecoder().decode(JSONValue.self, from: Data(text.utf8))
   }
 

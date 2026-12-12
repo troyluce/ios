@@ -1,5 +1,5 @@
 import Foundation
-import Synchronization
+import os
 import Testing
 
 @testable import KettuKit
@@ -271,31 +271,31 @@ final class FakeRelays: Sendable {
     var connects: [(origin: String, token: String?)] = []
   }
 
-  private let state = Mutex(State())
+  private let state = OSAllocatedUnfairLock(uncheckedState: State())
   /// How long what the host sends takes to reach the device, so a path through a relay is slower.
-  let latency = Mutex<Duration>(.zero)
+  let latency = OSAllocatedUnfairLock<Duration>(uncheckedState: .zero)
 
-  func set(_ mode: Mode, for origin: String) { state.withLock { $0.modes[origin] = mode } }
+  func set(_ mode: Mode, for origin: String) { state.withLockUnchecked { $0.modes[origin] = mode } }
   func online(_ id: String, account: String = "account-a", host: TestHost) {
-    state.withLock { $0.hosts[id] = (account, host) }
+    state.withLockUnchecked { $0.hosts[id] = (account, host) }
   }
-  func offline(_ id: String) { state.withLock { $0.hosts[id] = nil } }
+  func offline(_ id: String) { state.withLockUnchecked { $0.hosts[id] = nil } }
   /// Makes `origin` a relay the host's owner runs.
-  func own(_ origin: String) { state.withLock { _ = $0.own.insert(origin) } }
-  var connects: [(origin: String, token: String?)] { state.withLock { $0.connects } }
+  func own(_ origin: String) { state.withLockUnchecked { _ = $0.own.insert(origin) } }
+  var connects: [(origin: String, token: String?)] { state.withLockUnchecked { $0.connects } }
   /// Takes `token` as a device of `account`, as a relay token.
-  func accept(_ token: String, account: String = "account-a") { state.withLock { $0.accounts[token] = account } }
+  func accept(_ token: String, account: String = "account-a") { state.withLockUnchecked { $0.accounts[token] = account } }
   /// Rejects `token` with close code 4401 (unauthorized).
-  func rejectUnauthorized(_ token: String) { state.withLock { _ = $0.unauthorizedTokens.insert(token) } }
+  func rejectUnauthorized(_ token: String) { state.withLockUnchecked { _ = $0.unauthorizedTokens.insert(token) } }
 
   /// The sockets devices opened, in order.
-  var opened: [URL] { state.withLock { $0.opened } }
-  var pins: [URL: String] { state.withLock { $0.pins } }
-  var sockets: [FakeRelaySocket] { state.withLock { $0.sockets } }
+  var opened: [URL] { state.withLockUnchecked { $0.opened } }
+  var pins: [URL: String] { state.withLockUnchecked { $0.pins } }
+  var sockets: [FakeRelaySocket] { state.withLockUnchecked { $0.sockets } }
 
   var open: @Sendable (URL, String?) throws -> any RelaySocket {
     { [self] url, pin in
-      state.withLock { state in
+      state.withLockUnchecked { state in
         state.opened.append(url)
         state.pins[url] = pin
         let origin = "https://" + (url.host() ?? "") + (url.port.map { ":\($0)" } ?? "")
@@ -309,7 +309,7 @@ final class FakeRelays: Sendable {
   /// Where a device's `connect` with `token` for host `id` goes: the host, or the refusal. A relay
   /// the owner runs joins any device, with no token; the Kettu relay refuses one without.
   func route(_ id: String, token: String?, origin: String) -> Result<TestHost, RelaySocketClosed> {
-    state.withLock { state in
+    state.withLockUnchecked { state in
       state.connects.append((origin, token))
       if state.own.contains(origin) {
         guard let host = state.hosts[id] else { return .failure(RelaySocketClosed(code: 4404)) }
@@ -336,7 +336,7 @@ final class FakeRelaySocket: RelaySocket {
   let url: URL
   private let mode: FakeRelays.Mode
   private let relays: FakeRelays
-  private let state = Mutex(State())
+  private let state = OSAllocatedUnfairLock(uncheckedState: State())
 
   init(url: URL, mode: FakeRelays.Mode, relays: FakeRelays) {
     self.url = url
@@ -344,7 +344,7 @@ final class FakeRelaySocket: RelaySocket {
     self.relays = relays
   }
 
-  var isClosed: Bool { state.withLock { $0.closed != nil } }
+  var isClosed: Bool { state.withLockUnchecked { $0.closed != nil } }
 
   func open() async throws {
     if case .down = mode { throw URLError(.cannotConnectToHost) }
@@ -353,7 +353,7 @@ final class FakeRelaySocket: RelaySocket {
   func send(_ message: RelaySocketMessage) {
     switch message {
     case .data(let data):
-      try? state.withLock { $0.peer }?.send(data)
+      try? state.withLockUnchecked { $0.peer }?.send(data)
     case .text(let text):
       if case .silent = mode { return }
       if case .refusing(let code) = mode { return end(code) }
@@ -372,7 +372,7 @@ final class FakeRelaySocket: RelaySocket {
   private func join(_ host: TestHost) async {
     let peer = await host.connect()
     guard
-      (state.withLock { state -> Bool in
+      (state.withLockUnchecked { state -> Bool in
         guard state.closed == nil else { return false }
         state.peer = peer
         return true
@@ -380,7 +380,7 @@ final class FakeRelaySocket: RelaySocket {
     else { return peer.close() }
     deliver(.text(#"{"type":"joined"}"#))
     while let data = try? await peer.receive() {
-      let latency = relays.latency.withLock { $0 }
+      let latency = relays.latency.withLockUnchecked { $0 }
       if latency > .zero { try? await Task.sleep(for: latency) }
       deliver(.data(data))
     }
@@ -390,7 +390,7 @@ final class FakeRelaySocket: RelaySocket {
   func receive() async throws -> RelaySocketMessage {
     try await withTaskCancellationHandler {
       try await withCheckedThrowingContinuation { continuation in
-        let ready: Result<RelaySocketMessage, any Error>? = state.withLock { state in
+        let ready: Result<RelaySocketMessage, any Error>? = state.withLockUnchecked { state in
           if !state.inbox.isEmpty { return .success(state.inbox.removeFirst()) }
           if let closed = state.closed { return .failure(RelaySocketClosed(code: closed)) }
           state.waiting = continuation
@@ -411,7 +411,7 @@ final class FakeRelaySocket: RelaySocket {
   func close() { end(nil) }
 
   private func deliver(_ message: RelaySocketMessage) {
-    let waiting = state.withLock { state -> CheckedContinuation<RelaySocketMessage, any Error>? in
+    let waiting = state.withLockUnchecked { state -> CheckedContinuation<RelaySocketMessage, any Error>? in
       guard state.closed == nil else { return nil }
       if let waiting = state.waiting {
         state.waiting = nil
@@ -424,7 +424,7 @@ final class FakeRelaySocket: RelaySocket {
   }
 
   private func end(_ code: Int?) {
-    let (waiting, peer) = state.withLock { state in
+    let (waiting, peer) = state.withLockUnchecked { state in
       if state.closed == nil { state.closed = .some(code) }
       defer {
         state.waiting = nil
@@ -563,13 +563,13 @@ private func dial(
 private final class RelaySetup: Sendable {
   let base: Setup
   let relays = FakeRelays()
-  let tokens = Mutex<[String?]>(["token-a"])
-  let refusedTokens = Mutex<[String?]>([])
-  let directUp = Mutex(true)
+  let tokens = OSAllocatedUnfairLock<[String?]>(uncheckedState: ["token-a"])
+  let refusedTokens = OSAllocatedUnfairLock<[String?]>(uncheckedState: [])
+  let directUp = OSAllocatedUnfairLock(uncheckedState: true)
   /// Whether the relay is turned on on this device.
-  let relayOn = Mutex(true)
+  let relayOn = OSAllocatedUnfairLock(uncheckedState: true)
   /// The direct connections the device tried, answered or not.
-  let dials = Mutex(0)
+  let dials = OSAllocatedUnfairLock(uncheckedState: 0)
   let hostRelay = HostRelay(id: Relay.hostId(publicKey: Data(repeating: 2, count: 32)), urls: [mainRelay])
 
   init(addresses: [DirectAddress] = []) async {
@@ -582,12 +582,12 @@ private final class RelaySetup: Sendable {
     var access = RemoteChannel.RelayAccess(
       main: mainRelay,
       token: { [self] refused in
-        refusedTokens.withLock { $0.append(refused) }
-        return tokens.withLock { list in
+        refusedTokens.withLockUnchecked { $0.append(refused) }
+        return tokens.withLockUnchecked { list in
           if refused != nil && list.count > 1 { list.removeFirst() }
           return list.first ?? nil
         }
-      }, allowed: { [self] in relayOn.withLock { $0 } }, open: relays.open)
+      }, allowed: { [self] in relayOn.withLockUnchecked { $0 } }, open: relays.open)
     access.stagger = .milliseconds(50)
     return access
   }
@@ -604,8 +604,8 @@ private final class RelaySetup: Sendable {
       deviceKey: { [device = base.device] in device },
       store: base.store, relay: access, account: account, timing: timing,
       connect: { [self] address in
-        dials.withLock { $0 += 1 }
-        guard address.host == "127.0.0.1", directUp.withLock({ $0 }) else { throw TransportError.closed }
+        dials.withLockUnchecked { $0 += 1 }
+        guard address.host == "127.0.0.1", directUp.withLockUnchecked({ $0 }) else { throw TransportError.closed }
         return await testHost.connect()
       })
   }
@@ -643,7 +643,7 @@ private final class RelaySetup: Sendable {
 
   @Test func saysWhyTheRelayDidNotReachTheHost() async throws {
     let signedOut = await RelaySetup()
-    signedOut.tokens.withLock { $0 = [nil] }
+    signedOut.tokens.withLockUnchecked { $0 = [nil] }
     var channel = signedOut.channel()
     var recorder = Recorder(channel.messages())
     try await recorder.until { $0.states.last == .unreachable }
@@ -661,26 +661,26 @@ private final class RelaySetup: Sendable {
     await channel.stop()
 
     let other = await RelaySetup()
-    other.tokens.withLock { $0 = ["token-b"] }
+    other.tokens.withLockUnchecked { $0 = ["token-b"] }
     channel = other.channel()
     recorder = Recorder(channel.messages())
     try await recorder.until { $0.states.last == .unreachable }
     #expect(recorder.reaches.first == .missed(relay: .wrongAccount))
     // The token the relay refused was asked to be replaced once.
-    #expect(other.refusedTokens.withLock { $0 }.prefix(2) == [nil, "token-b"])
+    #expect(other.refusedTokens.withLockUnchecked { $0 }.prefix(2) == [nil, "token-b"])
     await channel.stop()
   }
 
   @Test func leavesTheRelayAloneWhileItIsTurnedOffAndUsesItOnceOn() async throws {
     let setup = await RelaySetup()
-    setup.relayOn.withLock { $0 = false }
+    setup.relayOn.withLockUnchecked { $0 = false }
     let channel = setup.channel()
     let recorder = Recorder(channel.messages())
     try await recorder.until { $0.states.last == .unreachable }
     #expect(setup.relays.opened.isEmpty)
-    #expect(setup.refusedTokens.withLock { $0 }.isEmpty)
+    #expect(setup.refusedTokens.withLockUnchecked { $0 }.isEmpty)
 
-    setup.relayOn.withLock { $0 = true }
+    setup.relayOn.withLockUnchecked { $0 = true }
     await channel.relayChanged()
     try await recorder.until { $0.states.last == .connected }
     #expect(recorder.reaches.last == .relay(origin: mainRelay, region: nil, own: false))
@@ -689,12 +689,12 @@ private final class RelaySetup: Sendable {
 
   @Test func triesANewTokenWhenTheRelayRefusedTheOldOne() async throws {
     let setup = await RelaySetup()
-    setup.tokens.withLock { $0 = ["revoked", "token-a"] }
+    setup.tokens.withLockUnchecked { $0 = ["revoked", "token-a"] }
     let channel = setup.channel()
     let recorder = Recorder(channel.messages())
     try await recorder.until { $0.states.last == .connected }
     #expect(recorder.states == [.connecting, .connected])
-    #expect(setup.refusedTokens.withLock { $0 } == [nil, "revoked"])
+    #expect(setup.refusedTokens.withLockUnchecked { $0 } == [nil, "revoked"])
     await channel.stop()
   }
 
@@ -709,7 +709,7 @@ private final class RelaySetup: Sendable {
     #expect(recorder.reaches == [.direct(DirectAddress(host: "127.0.0.1", port: 47123))])
 
     setup.relays.set(.up, for: mainRelay)
-    setup.directUp.withLock { $0 = false }
+    setup.directUp.withLockUnchecked { $0 = false }
     await setup.base.host.drop()
     try await recorder.until { $0.states.count == 4 }
     #expect(recorder.states == [.connecting, .connected, .reconnecting, .connected])
@@ -723,17 +723,17 @@ private final class RelaySetup: Sendable {
     // Official 4401 refreshes the token once and succeeds on retry.
     let officialSetup = await RelaySetup()
     officialSetup.relays.rejectUnauthorized("expired-4401")
-    officialSetup.tokens.withLock { $0 = ["expired-4401", "token-a"] }
+    officialSetup.tokens.withLockUnchecked { $0 = ["expired-4401", "token-a"] }
     let officialChannel = officialSetup.channel()
     let officialRecorder = Recorder(officialChannel.messages())
     try await officialRecorder.until { $0.states.last == .connected }
-    #expect(officialSetup.refusedTokens.withLock { $0 } == [nil, "expired-4401"])
+    #expect(officialSetup.refusedTokens.withLockUnchecked { $0 } == [nil, "expired-4401"])
     await officialChannel.stop()
 
     // Own-relay 4401/4403 must never trigger an official token refresh.
     for code in [4401, 4403] {
       let ownSetup = await RelaySetup()
-      ownSetup.tokens.withLock { $0 = ["token-a", "token-next"] }
+      ownSetup.tokens.withLockUnchecked { $0 = ["token-a", "token-next"] }
       let own = HostRelay(id: ownSetup.hostRelay.id, urls: [ownRelay], pin: ownPin)
       ownSetup.relays.set(.refusing(code), for: ownRelay)
       var known = ownSetup.base.known
@@ -741,7 +741,7 @@ private final class RelaySetup: Sendable {
       let channel = ownSetup.channel(known: known)
       let recorder = Recorder(channel.messages())
       try await recorder.until { $0.states.last == .unreachable }
-      #expect(ownSetup.refusedTokens.withLock { $0 }.isEmpty)
+      #expect(ownSetup.refusedTokens.withLockUnchecked { $0 }.isEmpty)
       #expect(recorder.reaches.first == .missed(relay: .unreachable))
       await channel.stop()
     }
@@ -749,53 +749,53 @@ private final class RelaySetup: Sendable {
 
   @Test func accountChangedClosesOfficialSessionsAndStandbysButKeepsDirectAndOwnConnections() async throws {
     // Part A: Official relay session closes immediately on sign-out and on account switch.
-    let currentAccount = Mutex<String?>("acct-a")
+    let currentAccount = OSAllocatedUnfairLock<String?>(uncheckedState: "acct-a")
     let officialSetup = await RelaySetup()
     await officialSetup.base.host.useRelay(officialSetup.hostRelay)
-    let officialChannel = officialSetup.channel(account: { currentAccount.withLock { $0 } })
+    let officialChannel = officialSetup.channel(account: { currentAccount.withLockUnchecked { $0 } })
     let officialRecorder = Recorder(officialChannel.messages())
     try await officialRecorder.until { $0.states.last == .connected }
     #expect(officialRecorder.reaches.last == .relay(origin: mainRelay, region: nil, own: false))
 
     // Sign out -> official socket closed immediately and next attempt sees signedOut.
-    officialSetup.tokens.withLock { $0 = [nil] }
-    currentAccount.withLock { $0 = nil }
+    officialSetup.tokens.withLockUnchecked { $0 = [nil] }
+    currentAccount.withLockUnchecked { $0 = nil }
     await officialChannel.accountChanged()
     try await officialRecorder.until { $0.reaches.last == .missed(relay: .signedOut) }
     #expect(officialSetup.relays.sockets.allSatisfy { $0.isClosed })
     await officialChannel.stop()
 
     // Part B: Account switch also closes an official relay session even when host.account is nil.
-    let switchAccount = Mutex<String?>("acct-a")
+    let switchAccount = OSAllocatedUnfairLock<String?>(uncheckedState: "acct-a")
     let switchSetup = await RelaySetup()
     await switchSetup.base.host.useRelay(switchSetup.hostRelay)
-    let switchChannel = switchSetup.channel(account: { switchAccount.withLock { $0 } })
+    let switchChannel = switchSetup.channel(account: { switchAccount.withLockUnchecked { $0 } })
     let switchRecorder = Recorder(switchChannel.messages())
     try await switchRecorder.until { $0.states.last == .connected }
     let firstSocket = try #require(switchSetup.relays.sockets.first)
-    switchSetup.tokens.withLock { $0 = ["token-b"] }
-    switchAccount.withLock { $0 = "acct-b" }
+    switchSetup.tokens.withLockUnchecked { $0 = ["token-b"] }
+    switchAccount.withLockUnchecked { $0 = "acct-b" }
     await switchChannel.accountChanged()
     try await waitFor { firstSocket.isClosed }
     await switchChannel.stop()
 
     // Part C: Direct session with an official standby -> sign-out closes official standby while keeping direct up.
-    let directAccount = Mutex<String?>("acct-a")
+    let directAccount = OSAllocatedUnfairLock<String?>(uncheckedState: "acct-a")
     let directSetup = await RelaySetup(addresses: [MoveSetup.loopback])
-    directSetup.relays.latency.withLock { $0 = .milliseconds(30) }
+    directSetup.relays.latency.withLockUnchecked { $0 = .milliseconds(30) }
     await directSetup.base.host.useRelay(directSetup.hostRelay)
     await directSetup.base.host.listen(at: [MoveSetup.loopback])
     await directSetup.base.host.speak(3)
     await directSetup.base.host.offer(features: [standbyFeature])
-    let directChannel = directSetup.channel(account: { directAccount.withLock { $0 } })
+    let directChannel = directSetup.channel(account: { directAccount.withLockUnchecked { $0 } })
     let directRecorder = Recorder(directChannel.messages())
     try await directRecorder.until { $0.states.last == .connected }
     #expect(directRecorder.reaches.last == .direct(MoveSetup.loopback))
     try await waitFor { await directChannel.hasStandby }
     let standbySocket = try #require(directSetup.relays.sockets.first)
 
-    directSetup.tokens.withLock { $0 = [nil] }
-    directAccount.withLock { $0 = nil }
+    directSetup.tokens.withLockUnchecked { $0 = [nil] }
+    directAccount.withLockUnchecked { $0 = nil }
     await directChannel.accountChanged()
     try await waitFor { standbySocket.isClosed }
     #expect(await !directChannel.hasStandby)
@@ -803,20 +803,20 @@ private final class RelaySetup: Sendable {
     await directChannel.stop()
 
     // Part D: Own-relay session stays connected across sign-out.
-    let ownAccount = Mutex<String?>("acct-a")
+    let ownAccount = OSAllocatedUnfairLock<String?>(uncheckedState: "acct-a")
     let ownSetup = await RelaySetup()
     let own = HostRelay(id: ownSetup.hostRelay.id, urls: [ownRelay], pin: ownPin)
     ownSetup.relays.own(ownRelay)
     await ownSetup.base.host.useRelay(own)
     var ownKnown = ownSetup.base.known
     ownKnown.relay = own
-    let ownChannel = ownSetup.channel(known: ownKnown, account: { ownAccount.withLock { $0 } })
+    let ownChannel = ownSetup.channel(known: ownKnown, account: { ownAccount.withLockUnchecked { $0 } })
     let ownRecorder = Recorder(ownChannel.messages())
     try await ownRecorder.until { $0.states.last == .connected }
     #expect(ownRecorder.reaches.last == .relay(origin: ownRelay, region: nil, own: true))
     let ownSocket = try #require(ownSetup.relays.sockets.first)
 
-    ownAccount.withLock { $0 = nil }
+    ownAccount.withLockUnchecked { $0 = nil }
     await ownChannel.accountChanged()
     #expect(!ownSocket.isClosed)
     #expect(try await ownChannel.request("echo", "own-alive") == "own-alive")
@@ -865,12 +865,12 @@ private struct MoveSetup: Sendable {
     listening: Bool = true, standby: Bool = false, timing: RemoteChannel.Timing = fastTiming
   ) async throws -> MoveSetup {
     let setup = await RelaySetup(addresses: [loopback])
-    setup.relays.latency.withLock { $0 = .milliseconds(100) }
+    setup.relays.latency.withLockUnchecked { $0 = .milliseconds(100) }
     await setup.base.host.useRelay(setup.hostRelay)
     await setup.base.host.listen(at: listening ? [loopback] : [])
     await setup.base.host.speak(3)
     if standby { await setup.base.host.offer(features: [standbyFeature]) }
-    setup.directUp.withLock { $0 = false }
+    setup.directUp.withLockUnchecked { $0 = false }
     let channel = setup.channel(timing: timing)
     let recorder = Recorder(channel.messages())
     try await recorder.until { $0.states.last == .connected }
@@ -880,7 +880,7 @@ private struct MoveSetup: Sendable {
 
   var host: TestHost { setup.base.host }
 
-  func direct(_ up: Bool) { setup.directUp.withLock { $0 = up } }
+  func direct(_ up: Bool) { setup.directUp.withLockUnchecked { $0 = up } }
 }
 
 @Suite struct DirectMoves {
@@ -926,9 +926,9 @@ private struct MoveSetup: Sendable {
 
   @Test func leavesTheRelayConnectionAsItWasWhenNoDirectAddressAnswers() async throws {
     let t = try await MoveSetup.onTheRelay()
-    let dialed = t.setup.dials.withLock { $0 }
+    let dialed = t.setup.dials.withLockUnchecked { $0 }
     await t.channel.comparePaths()
-    #expect(t.setup.dials.withLock { $0 } > dialed)
+    #expect(t.setup.dials.withLockUnchecked { $0 } > dialed)
     #expect(t.recorder.states == [.connecting, .connected])
     #expect(t.recorder.reaches == [MoveSetup.relayed])
     #expect(t.setup.relays.sockets.map(\.isClosed) == [false])
@@ -983,9 +983,9 @@ private struct MoveSetup: Sendable {
     let t = try await MoveSetup.onTheRelay()
     t.direct(true)
     await t.channel.setForeground(false)
-    let dialed = t.setup.dials.withLock { $0 }
+    let dialed = t.setup.dials.withLockUnchecked { $0 }
     await t.channel.comparePaths()
-    #expect(t.setup.dials.withLock { $0 } == dialed)
+    #expect(t.setup.dials.withLockUnchecked { $0 } == dialed)
     #expect(t.recorder.reaches == [MoveSetup.relayed])
 
     await t.channel.setForeground(true)
@@ -1010,7 +1010,7 @@ private struct MoveSetup: Sendable {
   @Test func endsTheSessionOnTheRelayAndReachesTheHostDirectly() async throws {
     let t = try await MoveSetup.onTheRelay()
     t.direct(true)
-    t.setup.relayOn.withLock { $0 = false }
+    t.setup.relayOn.withLockUnchecked { $0 = false }
     await t.channel.relayChanged()
     try await t.recorder.until { $0.states.last == .connected && $0.reaches.count == 2 }
     #expect(t.recorder.reaches.last == .direct(MoveSetup.loopback))
@@ -1029,7 +1029,7 @@ private struct MoveSetup: Sendable {
     await t.channel.comparePaths()
     try await t.recorder.until { $0.reaches.count == 2 }
     try await waitFor { await t.host.hasStandby }
-    t.setup.relayOn.withLock { $0 = false }
+    t.setup.relayOn.withLockUnchecked { $0 = false }
     await t.channel.relayChanged()
     try await waitFor { t.setup.relays.sockets.allSatisfy { $0.isClosed } }
     #expect(t.recorder.reaches.last == .direct(MoveSetup.loopback))
@@ -1070,7 +1070,7 @@ private struct MoveSetup: Sendable {
 
   @Test func joinsARelayStandbyWhenItConnectsDirectlyFirst() async throws {
     let setup = await RelaySetup(addresses: [MoveSetup.loopback])
-    setup.relays.latency.withLock { $0 = .milliseconds(30) }
+    setup.relays.latency.withLockUnchecked { $0 = .milliseconds(30) }
     await setup.base.host.useRelay(setup.hostRelay)
     await setup.base.host.listen(at: [MoveSetup.loopback])
     await setup.base.host.speak(3)
@@ -1086,7 +1086,7 @@ private struct MoveSetup: Sendable {
     #expect(hello?["resume"]?["token"] == "token-1")
     #expect(try await channel.request("echo", 1) == 1)
 
-    setup.directUp.withLock { $0 = false }
+    setup.directUp.withLockUnchecked { $0 = false }
     await setup.base.host.drop()
     try await recorder.until { $0.reaches.count == 2 }
     #expect(recorder.reaches.last == .relay(origin: mainRelay, region: nil, own: false))
@@ -1163,12 +1163,12 @@ private struct MoveSetup: Sendable {
     let setup = await RelaySetup()
     let secret = Data(repeating: 9, count: 32)
     await setup.base.host.open(code: secret)
-    setup.tokens.withLock { $0 = [nil] }
+    setup.tokens.withLockUnchecked { $0 = [nil] }
     let started = ContinuousClock.now
     await #expect(throws: PairingError.signedOut) { try await pairing(setup, code: code(setup, secret: secret)).pair() }
     #expect(ContinuousClock.now - started < fastTiming.pairing / 3)
 
-    setup.tokens.withLock { $0 = ["token-b"] }
+    setup.tokens.withLockUnchecked { $0 = ["token-b"] }
     await #expect(throws: PairingError.wrongAccount) {
       try await pairing(setup, code: code(setup, secret: secret)).pair()
     }
@@ -1177,8 +1177,8 @@ private struct MoveSetup: Sendable {
 
   @Test func reachesAHostOnItsOwnRelayWithNoTokenSignedOutAndWithTheKettuRelayOff() async throws {
     let setup = await RelaySetup()
-    setup.tokens.withLock { $0 = [nil] }
-    setup.relayOn.withLock { $0 = false }
+    setup.tokens.withLockUnchecked { $0 = [nil] }
+    setup.relayOn.withLockUnchecked { $0 = false }
     let own = HostRelay(id: setup.hostRelay.id, urls: [ownRelay], pin: ownPin)
     setup.relays.own(ownRelay)
     await setup.base.host.useRelay(own)
@@ -1192,7 +1192,7 @@ private struct MoveSetup: Sendable {
     #expect(setup.relays.connects.allSatisfy { $0.token == nil })
     #expect(setup.relays.pins.values.allSatisfy { $0 == ownPin })
     // The account was never asked for a token to give it.
-    #expect(setup.refusedTokens.withLock { $0 }.isEmpty)
+    #expect(setup.refusedTokens.withLockUnchecked { $0 }.isEmpty)
     // Turning the Kettu relay off again leaves the owner's relay alone.
     await channel.relayChanged()
     #expect(try await channel.request("echo", "still here") == "still here")
@@ -1222,7 +1222,7 @@ private struct MoveSetup: Sendable {
 
   @Test func pairsThroughTheOwnersRelayWhileSignedOut() async throws {
     let setup = await RelaySetup()
-    setup.tokens.withLock { $0 = [nil] }
+    setup.tokens.withLockUnchecked { $0 = [nil] }
     setup.relays.own(ownRelay)
     let secret = Data(repeating: 9, count: 32)
     await setup.base.host.open(code: secret)
@@ -1258,7 +1258,7 @@ private struct MoveSetup: Sendable {
     let setup = await RelaySetup()
     let secret = Data(repeating: 9, count: 32)
     await setup.base.host.open(code: secret)
-    setup.tokens.withLock { $0 = [nil] }
+    setup.tokens.withLockUnchecked { $0 = [nil] }
     let loopback = DirectAddress(host: "127.0.0.1", port: 47123)
     let host = try await pairing(setup, code: code(setup, secret: secret, addresses: [loopback])).pair()
     #expect(host.name == "Studio")
@@ -1287,7 +1287,7 @@ private struct MoveSetup: Sendable {
 
     // Channel over dual-relay reaches host via own relay even when signed out / official is down,
     // and updates own endpoint metadata upon receiving `relay.own`.
-    setup.tokens.withLock { $0 = [nil] }
+    setup.tokens.withLockUnchecked { $0 = [nil] }
     setup.relays.own(ownRelay)
     await setup.base.host.useRelay(dual)
     var known = setup.base.known

@@ -1,6 +1,6 @@
 import CoreMedia
 import Foundation
-import Synchronization
+import os
 import Testing
 
 @testable import KettuKit
@@ -267,16 +267,16 @@ private let simulator: JSONValue = [
 
 private final class DeviceCallChannel: HostChannel {
   private let result: JSONValue
-  private let asked = Mutex<[(String, JSONValue)]>([])
+  private let asked = OSAllocatedUnfairLock<[(String, JSONValue)]>(uncheckedState: [])
 
   init(_ result: JSONValue = .null) {
     self.result = result
   }
 
-  var requests: [(method: String, params: JSONValue)] { asked.withLock { $0.map { ($0.0, $0.1) } } }
+  var requests: [(method: String, params: JSONValue)] { asked.withLockUnchecked { $0.map { ($0.0, $0.1) } } }
 
   func request(_ method: String, _ params: JSONValue) async throws -> JSONValue {
-    asked.withLock { $0.append((method, params)) }
+    asked.withLockUnchecked { $0.append((method, params)) }
     return result
   }
 

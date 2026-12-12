@@ -1,6 +1,6 @@
 import CoreText
 import SwiftUI
-import Synchronization
+import os
 import UIKit
 
 /// The kit's type: the system font everywhere, SF Mono for code, paths and commands, and Source
@@ -18,7 +18,7 @@ enum Typography {
   /// The text size picked on Appearance, or nil while Kettu follows iOS. UIKit's metrics read
   /// iOS's own size, not a window's, so every size measured through them passes it.
   nonisolated(unsafe) static var sizeTraits: UITraitCollection? {
-    didSet { scaledFonts.withLock { $0.removeAll() } }
+    didSet { scaledFonts.withLockUnchecked { $0.removeAll() } }
   }
 
   /// `font` scaled like `style` at Kettu's text size.
@@ -43,19 +43,19 @@ enum Typography {
 
   /// Fonts scaled at the text size now, which views ask for on every draw; emptied when the text
   /// size changes.
-  nonisolated private static let scaledFonts = Mutex<[FontKey: ScaledFont]>([:])
+  nonisolated private static let scaledFonts = OSAllocatedUnfairLock<[FontKey: ScaledFont]>(uncheckedState: [:])
 
   private static func scaledFont(
     _ size: CGFloat, _ weight: UIFont.Weight, mono: Bool = false, like style: UIFont.TextStyle,
     maximumPointSize: CGFloat? = nil
   ) -> ScaledFont {
     let key = FontKey(size: size, weight: weight.rawValue, mono: mono, style: style, maximum: maximumPointSize)
-    if let known = scaledFonts.withLock({ $0[key] }) { return known }
+    if let known = scaledFonts.withLockUnchecked({ $0[key] }) { return known }
     let base: UIFont =
       mono ? .monospacedSystemFont(ofSize: size, weight: weight) : .systemFont(ofSize: size, weight: weight)
     let ui = scale(base, like: style, maximumPointSize: maximumPointSize)
     let made = ScaledFont(ui: ui, font: Font(ui))
-    scaledFonts.withLock { $0[key] = made }
+    scaledFonts.withLockUnchecked { $0[key] = made }
     return made
   }
 

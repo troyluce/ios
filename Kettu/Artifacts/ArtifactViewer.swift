@@ -561,8 +561,8 @@ struct ArtifactViewer: View {
         consentMessage(ask)
       }
     }
-    .toolbarVisibility(.hidden, for: .tabBar)
-    .toolbarVisibility(chromeHidden ? .hidden : .visible, for: .navigationBar)
+    .kettuToolbarVisibility(.hidden, for: .tabBar)
+    .kettuToolbarVisibility(chromeHidden ? .hidden : .visible, for: .navigationBar)
     .statusBarHidden(chromeHidden)
     .navigationTitle(model.title)
     .navigationBarTitleDisplayMode(.inline)

@@ -1,6 +1,6 @@
 import CryptoKit
 import Foundation
-import Synchronization
+import os
 import os
 
 /// What a session's composer holds and has not sent: its text and the attachments the host keeps
@@ -115,7 +115,7 @@ public final class DraftStore: Sendable {
   public let folder: URL
   private let delay: TimeInterval
   private let queue = DispatchQueue(label: "sh.kettu.draft-store", qos: .utility)
-  private let state = Mutex(State())
+  private let state = OSAllocatedUnfairLock(uncheckedState: State())
 
   /// `drafts` in the app's Application Support folder.
   public static var defaultFolder: URL {
@@ -131,7 +131,7 @@ public final class DraftStore: Sendable {
   /// The session's draft as last saved, nil when it has none.
   public func draft(_ sessionId: String, on hostId: String) -> SessionDraft? {
     let file = draftFile(sessionId, on: hostId)
-    if let pending = state.withLock({ $0.pending[file] }) { return pending.draft }
+    if let pending = state.withLockUnchecked({ $0.pending[file] }) { return pending.draft }
     // Missing, or unreadable while the phone is locked.
     guard let data = try? Data(contentsOf: file) else { return nil }
     do {
@@ -156,7 +156,7 @@ public final class DraftStore: Sendable {
   /// New session's draft as last saved, with the host its attachments were added on; nil when it
   /// has none.
   public func newSessionDraft() -> (draft: SessionDraft, hostId: String?)? {
-    if let pending = state.withLock({ $0.pending[newSessionFile] }) {
+    if let pending = state.withLockUnchecked({ $0.pending[newSessionFile] }) {
       return pending.draft.map { ($0, pending.hostId) }
     }
     return readNewSession()
@@ -168,7 +168,7 @@ public final class DraftStore: Sendable {
   }
 
   private func put(_ draft: SessionDraft?, in file: URL, hostId: String?) {
-    let schedule = state.withLock { state in
+    let schedule = state.withLockUnchecked { state in
       state.pending[file] = Pending(
         hostId: hostId, generation: hostId.map { state.generations[$0, default: 0] } ?? 0, draft: draft)
       guard !state.scheduled else { return false }
@@ -188,7 +188,7 @@ public final class DraftStore: Sendable {
   /// keeps its text without the host's attachments.
   public func remove(host hostId: String) {
     let newSession = newSessionFile
-    state.withLock { state in
+    state.withLockUnchecked { state in
       state.generations[hostId, default: 0] += 1
       state.pending = state.pending.filter { $0.key == newSession || $0.value.hostId != hostId }
       if let pending = state.pending[newSession], pending.hostId == hostId {
@@ -206,7 +206,7 @@ public final class DraftStore: Sendable {
         }
       }
       // A save still waiting writes over the file anyway.
-      guard state.withLock({ $0.pending[newSession] == nil }), let saved = readNewSession(), saved.hostId == hostId
+      guard state.withLockUnchecked({ $0.pending[newSession] == nil }), let saved = readNewSession(), saved.hostId == hostId
       else { return }
       do {
         try write(Self.leaving(Pending(hostId: hostId, generation: 0, draft: saved.draft)), to: newSession)
@@ -229,7 +229,7 @@ public final class DraftStore: Sendable {
   }
 
   private func write() {
-    let work = state.withLock { state in
+    let work = state.withLockUnchecked { state in
       state.scheduled = false
       defer { state.pending = [:] }
       return state.pending
@@ -239,7 +239,7 @@ public final class DraftStore: Sendable {
         try write(item, to: file)
       } catch {
         Logger.drafts.error("Could not write a draft: \(error.localizedDescription)")
-        state.withLock { state in
+        state.withLockUnchecked { state in
           // Kept for the next write unless a newer save replaced it or the host was removed since;
           // New session's then keeps its text alone.
           guard state.pending[file] == nil else { return }

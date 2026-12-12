@@ -8,7 +8,7 @@ import UIKit
 /// so a change of scroll phase does not redraw the whole screen.
 private final class ScrollTracking {
   var dragging = false
-  var phase: ScrollPhase = .idle
+  var phase: KettuScrollPhase = .idle
 }
 
 struct SessionScreen: View {
@@ -2050,8 +2050,8 @@ private struct SessionViewportChromeModifier: ViewModifier {
           keyboard.scheduleReconcile(delayMilliseconds: 60)
         }
       }
-      .toolbarVisibility(.hidden, for: .tabBar)
-      .toolbarVisibility(.visible, for: .navigationBar)
+      .kettuToolbarVisibility(.hidden, for: .tabBar)
+      .kettuToolbarVisibility(.visible, for: .navigationBar)
       .navigationBarBackButtonHidden(showsBadgedBackButton)
       .background {
         InteractivePopEnabler(enabled: showsBadgedBackButton, allowPop: allowInteractivePop)
@@ -2844,7 +2844,7 @@ private struct SessionListScrollModifier: ViewModifier {
     content
       // One rounded reading for both the distance to the end and the outline: to 2 pt within 160 pt of
       // the end, to 12 pt further up, so most scrolling changes nothing.
-      .onScrollGeometryChange(for: ThreadOutlineScroll.self) { geometry in
+      .kettuOnScrollGeometryChange(for: ThreadOutlineScroll.self) { geometry in
         ThreadOutlineScroll.quantized(
           contentOffsetY: Double(geometry.contentOffset.y),
           contentHeight: Double(geometry.contentSize.height),
@@ -2873,7 +2873,7 @@ private struct SessionListScrollModifier: ViewModifier {
       .onChange(of: following, initial: true) { _, now in
         track.setFollowing(now)
       }
-      .onScrollGeometryChange(for: Bool.self) {
+      .kettuOnScrollGeometryChange(for: Bool.self) {
         $0.contentOffset.y + $0.contentInsets.top > 4
       } action: { _, now in
         underBar = now
@@ -2884,7 +2884,7 @@ private struct SessionListScrollModifier: ViewModifier {
           TopBarGround(shown: underBar)
         }
       }
-      .onScrollPhaseChange { oldPhase, phase in
+      .kettuOnScrollPhaseChange { oldPhase, phase in
         scrollState.dragging = phase == .interacting
         track.setScrolling(phase == .interacting || phase == .decelerating)
         if phase == .interacting {

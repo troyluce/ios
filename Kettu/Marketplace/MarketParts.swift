@@ -886,7 +886,7 @@ struct MarketSheetCard<Content: View>: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      Group(subviews: content) { rows in
+      KettuSubviews(subviews: content) { rows in
         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
           if index > 0 { Rectangle().fill(Palette.line).frame(height: 0.5).padding(.leading, 14) }
           row.padding(.horizontal, 14)

@@ -1,5 +1,5 @@
 import Foundation
-import Synchronization
+import os
 import Testing
 
 @testable import KettuKit
@@ -719,7 +719,7 @@ func pattern(_ count: Int) -> Data {
 /// The messages a channel yields, kept as they come.
 final class Recorder: Sendable {
   private final class Messages: Sendable {
-    let list = Mutex<[ChannelMessage]>([])
+    let list = OSAllocatedUnfairLock<[ChannelMessage]>(uncheckedState: [])
   }
 
   private let messages = Messages()
@@ -728,13 +728,13 @@ final class Recorder: Sendable {
   init(_ stream: AsyncStream<ChannelMessage>) {
     let messages = messages
     task = Task {
-      for await message in stream { messages.list.withLock { $0.append(message) } }
+      for await message in stream { messages.list.withLockUnchecked { $0.append(message) } }
     }
   }
 
   deinit { task.cancel() }
 
-  private var all: [ChannelMessage] { messages.list.withLock { $0 } }
+  private var all: [ChannelMessage] { messages.list.withLockUnchecked { $0 } }
 
   var states: [ConnectionState] {
     all.compactMap { if case .state(let state) = $0 { state } else { nil } }
@@ -1041,13 +1041,13 @@ struct Setup {
     var removed = setup.known
     removed.wasRemoved = true
     let host = setup.host
-    let dials = Mutex(0)
+    let dials = OSAllocatedUnfairLock(uncheckedState: 0)
     let channel = RemoteChannel(
       host: removed, client: ClientInfo(version: "1.2.3", platform: "ios"),
       deviceKey: { [device = setup.device] in device },
       store: setup.store, timing: fastTiming,
       connect: { _ in
-        dials.withLock { $0 += 1 }
+        dials.withLockUnchecked { $0 += 1 }
         return await host.connect()
       })
     let recorder = Recorder(channel.messages())
@@ -1055,7 +1055,7 @@ struct Setup {
     #expect(recorder.closings == [.removed])
     try await Task.sleep(for: .milliseconds(150))
     #expect(recorder.states == [.connecting, .unreachable])
-    #expect(dials.withLock { $0 } == 0)
+    #expect(dials.withLockUnchecked { $0 } == 0)
     await #expect(throws: HostRequestError.self) { try await channel.request("echo", .null) }
     await channel.stop()
   }
@@ -1142,20 +1142,20 @@ struct Setup {
   @Test func turnsUnreachableWhenReconnectingTakesTooLong() async throws {
     let setup = await Setup()
     let host = setup.host
-    let accepting = Mutex(true)
+    let accepting = OSAllocatedUnfairLock(uncheckedState: true)
     let channel = setup.channel { _ in
-      guard accepting.withLock({ $0 }) else { throw TransportError.closed }
+      guard accepting.withLockUnchecked({ $0 }) else { throw TransportError.closed }
       return await host.connect()
     }
     let recorder = Recorder(channel.messages())
     try await recorder.until { $0.states.last == .connected }
-    accepting.withLock { $0 = false }
+    accepting.withLockUnchecked { $0 = false }
     await host.drop()
     try await recorder.until { $0.states.last == .unreachable }
     #expect(recorder.states == [.connecting, .connected, .reconnecting, .unreachable])
     await #expect(throws: HostRequestError.self) { try await channel.request("echo", .null) }
 
-    accepting.withLock { $0 = true }
+    accepting.withLockUnchecked { $0 = true }
     try await recorder.until { $0.states.last == .connected }
     await channel.stop()
   }
@@ -1216,12 +1216,12 @@ struct Setup {
   @Test func showsAQuietDropThatTakesLongerAsReconnecting() async throws {
     let setup = await Setup()
     let host = setup.host
-    let slow = Mutex(false)
+    let slow = OSAllocatedUnfairLock(uncheckedState: false)
     let (channel, recorder) = try await awayPastTheHostsSilence(setup) { _ in
-      if slow.withLock({ $0 }) { try await Task.sleep(for: .milliseconds(600)) }
+      if slow.withLockUnchecked({ $0 }) { try await Task.sleep(for: .milliseconds(600)) }
       return await host.connect()
     }
-    slow.withLock { $0 = true }
+    slow.withLockUnchecked { $0 = true }
     await channel.setForeground(true)
     try await recorder.until { $0.states.last == .reconnecting }
     try await recorder.until { $0.states.last == .connected }
@@ -1259,14 +1259,14 @@ struct Setup {
     let ula = DirectAddress(host: "fd00::10", port: 47123)
     let pub = DirectAddress(host: "203.0.113.7", port: 47123)
     let setup = await Setup(addresses: [lan, ula, pub])
-    let dialed = Mutex<[DirectAddress]>([])
+    let dialed = OSAllocatedUnfairLock<[DirectAddress]>(uncheckedState: [])
     let host = setup.host
     let device = setup.device
     let channel = RemoteChannel(
       host: setup.known, client: ClientInfo(version: "1.2.3", platform: "ios"), deviceKey: { device },
       store: setup.store, timing: fastTiming, cellularOnly: true,
       connect: { address in
-        dialed.withLock { $0.append(address) }
+        dialed.withLockUnchecked { $0.append(address) }
         guard address == pub else { throw TransportError.closed }
         return await host.connect()
       })
@@ -1274,7 +1274,7 @@ struct Setup {
     try await recorder.until { $0.states.last == .connected }
     #expect(recorder.reaches.last == .direct(pub))
     // 仅蜂窝模式下完全跳过了私网 IPv4 和 ULA IPv6，只尝试了公网直连地址
-    #expect(dialed.withLock { $0 } == [pub])
+    #expect(dialed.withLockUnchecked { $0 } == [pub])
     await channel.stop()
   }
 
@@ -1290,11 +1290,11 @@ struct Setup {
     // still allows the next delayed ping within the timeout on slower CI runners.
     timing.answer = .milliseconds(500)
     timing.slowCompareGap = .seconds(120)
-    let altProbes = Mutex(0)
+    let altProbes = OSAllocatedUnfairLock(uncheckedState: 0)
     let host = setup.host
     let channel = setup.channel(timing: timing) { address in
       if address == alt {
-        altProbes.withLock { $0 += 1 }
+        altProbes.withLockUnchecked { $0 += 1 }
         throw TransportError.closed
       }
       return await host.connect()
@@ -1303,9 +1303,9 @@ struct Setup {
     try await recorder.until { $0.states.last == .connected }
 
     // 1. 先执行一次路径比较以进入 2 分钟慢 ping 冷却期
-    let beforeCompare = altProbes.withLock { $0 }
+    let beforeCompare = altProbes.withLockUnchecked { $0 }
     await channel.comparePaths()
-    let afterFirst = altProbes.withLock { $0 }
+    let afterFirst = altProbes.withLockUnchecked { $0 }
     #expect(afterFirst > beforeCompare)
 
     // 2. 注入远超中位数 2 倍的慢 ping，在 2 分钟冷却期内不应立即再次探测候选路径
@@ -1313,12 +1313,12 @@ struct Setup {
     let pingsBefore = await setup.host.pings
     try await waitFor { await setup.host.pings >= pingsBefore + 1 }
     try await Task.sleep(for: .milliseconds(260))
-    #expect(altProbes.withLock { $0 } == afterFirst)
+    #expect(altProbes.withLockUnchecked { $0 } == afterFirst)
 
     // 3. 切网主动事件不受 2 分钟冷却限制，立即触发候选路径比较
     await setup.host.delayPong(.zero)
     await channel.networkChanged(cellularOnly: false)
-    try await waitFor { altProbes.withLock { $0 } > afterFirst }
+    try await waitFor { altProbes.withLockUnchecked { $0 } > afterFirst }
     await channel.stop()
   }
 
@@ -1334,11 +1334,11 @@ struct Setup {
     timing.answer = .milliseconds(500)
     // 使用 250ms 冷却间隔在单测中验证慢 ping 先延迟、满冷却期后再触发比较
     timing.slowCompareGap = .milliseconds(250)
-    let altProbes = Mutex(0)
+    let altProbes = OSAllocatedUnfairLock(uncheckedState: 0)
     let host = setup.host
     let channel = setup.channel(timing: timing) { address in
       if address == alt {
-        altProbes.withLock { $0 += 1 }
+        altProbes.withLockUnchecked { $0 += 1 }
         throw TransportError.closed
       }
       return await host.connect()
@@ -1347,11 +1347,11 @@ struct Setup {
     try await recorder.until { $0.states.last == .connected }
 
     await channel.comparePaths()
-    let afterFirst = altProbes.withLock { $0 }
+    let afterFirst = altProbes.withLockUnchecked { $0 }
 
     // 产生一次慢 ping：冷却期间不立即探测，等待满 250ms 后自动触发比较
     await setup.host.delayPong(.milliseconds(200))
-    try await waitFor { altProbes.withLock { $0 } > afterFirst }
+    try await waitFor { altProbes.withLockUnchecked { $0 } > afterFirst }
     await channel.stop()
   }
 

@@ -1,5 +1,5 @@
 import Foundation
-import Synchronization
+import os
 import Testing
 
 @testable import KettuKit
@@ -7,18 +7,18 @@ import Testing
 /// 记录所有发出的 RPC 请求并按方法名返回预设响应的测试通道。
 private final class SshRecordingChannel: HostChannel {
   private let results: [String: Result<JSONValue, Error>]
-  private let asked = Mutex<[(String, JSONValue)]>([])
+  private let asked = OSAllocatedUnfairLock<[(String, JSONValue)]>(uncheckedState: [])
 
   init(_ results: [String: Result<JSONValue, Error>] = [:]) {
     self.results = results
   }
 
   var requests: [(method: String, params: JSONValue)] {
-    asked.withLock { $0.map { ($0.0, $0.1) } }
+    asked.withLockUnchecked { $0.map { ($0.0, $0.1) } }
   }
 
   func request(_ method: String, _ params: JSONValue) async throws -> JSONValue {
-    asked.withLock { $0.append((method, params)) }
+    asked.withLockUnchecked { $0.append((method, params)) }
     if let outcome = results[method] {
       return try outcome.get()
     }

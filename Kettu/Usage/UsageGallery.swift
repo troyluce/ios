@@ -1,7 +1,7 @@
 #if DEBUG
   import Foundation
   import KettuKit
-  import Synchronization
+  import os
 
   /// Three computers on fixtures for Usage, for what a test host cannot make: several accounts, a
   /// window for one model, reset credits, an offline computer read yesterday and a year of usage.
@@ -394,12 +394,12 @@
     /// that fails or waits where a state needs it.
     final class Channel: HostChannel {
       private let base: [String: JSONValue]
-      private let agents: Mutex<[JSONValue]>
+      private let agents: OSAllocatedUnfairLock<[JSONValue]>
       private let usage: Usage
       private let failing: Set<String>
       private let waiting: Set<String>
       private let spendFails: Bool
-      private let spends = Mutex(0)
+      private let spends = OSAllocatedUnfairLock(uncheckedState: 0)
       private let stream: AsyncStream<ChannelMessage>
       private let events: AsyncStream<ChannelMessage>.Continuation
 
@@ -408,7 +408,7 @@
         spendFails: Bool, offline: Bool
       ) {
         self.base = base
-        self.agents = Mutex(agents)
+        self.agents = OSAllocatedUnfairLock(uncheckedState: agents)
         self.usage = usage
         self.failing = failing
         self.waiting = waiting
@@ -424,7 +424,7 @@
         let now = Date.now.timeIntervalSince1970 * 1000
         let agentId = params["agentId"]?.stringValue ?? ""
         switch method {
-        case "agents.list": return .array(agents.withLock { $0 })
+        case "agents.list": return .array(agents.withLockUnchecked { $0 })
         case "sessions.list", "tasks.list", "artifacts.list": return []
         case "usage.summary": return try usage.summary(params, now: now)
         case "usage.total": return try usage.total(params, now: now)
@@ -435,14 +435,14 @@
           if waiting.contains(agentId) { try await Task.sleep(for: .seconds(3600)) }
           return .null
         case "agents.spendReset":
-          let tries = spends.withLock { count in
+          let tries = spends.withLockUnchecked { count in
             count += 1
             return count
           }
           if spendFails && tries == 1 {
             throw HostRequestError(code: "failed", message: "The computer did not answer in time.")
           }
-          let spent = agents.withLock { list in
+          let spent = agents.withLockUnchecked { list in
             guard let index = list.firstIndex(where: { $0["id"]?.stringValue == agentId }) else {
               return JSONValue.null
             }

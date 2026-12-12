@@ -1,28 +1,28 @@
 import Foundation
-import Synchronization
+import os
 import Testing
 
 @testable import KettuKit
 
 private final class StubHostChannel: HostChannel {
-  private let response: Mutex<JSONValue>
-  private let recorded = Mutex<[(String, JSONValue)]>([])
+  private let response: OSAllocatedUnfairLock<JSONValue>
+  private let recorded = OSAllocatedUnfairLock<[(String, JSONValue)]>(uncheckedState: [])
 
   init(_ response: JSONValue) {
-    self.response = Mutex(response)
+    self.response = OSAllocatedUnfairLock(uncheckedState: response)
   }
 
   func setResponse(_ next: JSONValue) {
-    response.withLock { $0 = next }
+    response.withLockUnchecked { $0 = next }
   }
 
   var requests: [(method: String, params: JSONValue)] {
-    recorded.withLock { $0.map { ($0.0, $0.1) } }
+    recorded.withLockUnchecked { $0.map { ($0.0, $0.1) } }
   }
 
   func request(_ method: String, _ params: JSONValue) async throws -> JSONValue {
-    recorded.withLock { $0.append((method, params)) }
-    return response.withLock { $0 }
+    recorded.withLockUnchecked { $0.append((method, params)) }
+    return response.withLockUnchecked { $0 }
   }
 
   func messages() -> AsyncStream<ChannelMessage> {
@@ -34,12 +34,12 @@ private final class StubHostChannel: HostChannel {
   private let base = URL(string: "https://www.kettu.test")!
 
   @Test func delegateDaemonSendsExpectedPayloadAndParsesResult() async throws {
-    let captured = Mutex<(path: String?, auth: String?, body: JSONValue?)>((nil, nil, nil))
+    let captured = OSAllocatedUnfairLock<(path: String?, auth: String?, body: JSONValue?)>(uncheckedState: (nil, nil, nil))
     let service = AccountService(
       base: base,
       fetch: { request in
         let parsed = try request.httpBody.map { try JSONDecoder().decode(JSONValue.self, from: $0) }
-        captured.withLock {
+        captured.withLockUnchecked {
           $0 = (request.url?.path(), request.value(forHTTPHeaderField: "Authorization"), parsed)
         }
         let body = """
@@ -70,7 +70,7 @@ private final class StubHostChannel: HostChannel {
       mode: .new
     )
 
-    let seen = captured.withLock { $0 }
+    let seen = captured.withLockUnchecked { $0 }
     #expect(seen.path == "/api/v1/me/clients/daemon")
     #expect(seen.auth == "Bearer at_ios")
     #expect(seen.body?["mode"]?.stringValue == "new")
@@ -115,19 +115,19 @@ private final class StubHostChannel: HostChannel {
   }
 
   @Test func revokeDaemonUsesKettuDaemonClientId() async throws {
-    let capturedForm = Mutex<String>("")
+    let capturedForm = OSAllocatedUnfairLock<String>(uncheckedState: "")
     let service = AccountService(
       base: base,
       fetch: { request in
         let raw = String(decoding: request.httpBody ?? Data(), as: UTF8.self)
-        capturedForm.withLock { $0 = raw }
+        capturedForm.withLockUnchecked { $0 = raw }
         let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
         return (Data(), response)
       }
     )
 
     try await service.revokeDaemon("rt_unused")
-    let form = capturedForm.withLock { $0 }
+    let form = capturedForm.withLockUnchecked { $0 }
     #expect(form.contains("client_id=kettu-daemon"))
     #expect(form.contains("token=rt_unused"))
     #expect(form.contains("token_type_hint=refresh_token"))

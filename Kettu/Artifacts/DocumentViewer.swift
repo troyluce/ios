@@ -53,7 +53,7 @@ struct DocumentViewer: View {
       .padding(.bottom, 24)
       .frame(maxWidth: .infinity)
     }
-    .onScrollGeometryChange(for: CGFloat.self) {
+    .kettuOnScrollGeometryChange(for: CGFloat.self) {
       $0.contentOffset.y + $0.contentInsets.top
     } action: { old, new in
       guard new >= 0 else { return }

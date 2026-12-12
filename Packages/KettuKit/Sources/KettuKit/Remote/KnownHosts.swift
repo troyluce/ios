@@ -1,6 +1,6 @@
 import CryptoKit
 import Foundation
-import Synchronization
+import os
 import os
 
 /// Per-host relay route preference controlling how a host picks between owner-hosted and official
@@ -117,7 +117,7 @@ public final class KnownHostStore: Sendable {
   }
 
   public let file: URL
-  private let state: Mutex<[KnownHost]>
+  private let state: OSAllocatedUnfairLock<[KnownHost]>
 
   /// `known-hosts.json` in the app's Application Support folder.
   public static var defaultFile: URL {
@@ -134,10 +134,10 @@ public final class KnownHostStore: Sendable {
         Logger.remote.error("known-hosts.json is invalid: \(error.localizedDescription)")
       }
     }
-    state = Mutex(hosts)
+    state = OSAllocatedUnfairLock(uncheckedState: hosts)
   }
 
-  public var hosts: [KnownHost] { state.withLock { $0 } }
+  public var hosts: [KnownHost] { state.withLockUnchecked { $0 } }
 
   /// Adds the host, or replaces the one with its key.
   public func save(_ host: KnownHost) throws {
@@ -155,7 +155,7 @@ public final class KnownHostStore: Sendable {
   }
 
   private func update(_ change: (inout [KnownHost]) -> Void) throws {
-    try state.withLock { hosts in
+    try state.withLockUnchecked { hosts in
       var changed = hosts
       change(&changed)
       let data = try JSONEncoder().encode(File(hosts: changed))

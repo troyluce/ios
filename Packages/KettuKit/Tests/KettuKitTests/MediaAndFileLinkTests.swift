@@ -1,5 +1,5 @@
 import Foundation
-import Synchronization
+import os
 import Testing
 
 @testable import KettuKit
@@ -304,19 +304,19 @@ struct MediaAndFileLinkTests {
   // MARK: - MediaRead RPC decoding & candidate fallback
 
   private final class MediaStubChannel: HostChannel, @unchecked Sendable {
-    private let requestedPaths = Mutex<[String]>([])
+    private let requestedPaths = OSAllocatedUnfairLock<[String]>(uncheckedState: [])
     private let responder: @Sendable (String) -> JSONValue
 
     init(responder: @escaping @Sendable (String) -> JSONValue) {
       self.responder = responder
     }
 
-    var paths: [String] { requestedPaths.withLock { $0 } }
+    var paths: [String] { requestedPaths.withLockUnchecked { $0 } }
 
     func request(_ method: String, _ params: JSONValue) async throws -> JSONValue {
       #expect(method == "media.read")
       let path = params["path"]?.stringValue ?? ""
-      requestedPaths.withLock { $0.append(path) }
+      requestedPaths.withLockUnchecked { $0.append(path) }
       return responder(path)
     }
 
@@ -429,7 +429,7 @@ struct MediaAndFileLinkTests {
     let chunk = Data(repeating: 0xAB, count: 16)
 
     final class RangeChannel: HostChannel, @unchecked Sendable {
-      private let requested = Mutex<[(path: String, offset: Int?, length: Int?)]>([])
+      private let requested = OSAllocatedUnfairLock<[(path: String, offset: Int?, length: Int?)]>(uncheckedState: [])
       private let responder: @Sendable (String, Int?, Int?) -> JSONValue
 
       init(responder: @escaping @Sendable (String, Int?, Int?) -> JSONValue) {
@@ -437,7 +437,7 @@ struct MediaAndFileLinkTests {
       }
 
       var calls: [(path: String, offset: Int?, length: Int?)] {
-        requested.withLock { $0 }
+        requested.withLockUnchecked { $0 }
       }
 
       func request(_ method: String, _ params: JSONValue) async throws -> JSONValue {
@@ -445,7 +445,7 @@ struct MediaAndFileLinkTests {
         let path = params["path"]?.stringValue ?? ""
         let offset = params["offset"]?.intValue
         let length = params["length"]?.intValue
-        requested.withLock { $0.append((path, offset, length)) }
+        requested.withLockUnchecked { $0.append((path, offset, length)) }
         return responder(path, offset, length)
       }
 
@@ -599,25 +599,25 @@ struct MediaAndFileLinkTests {
     #expect(clickedGone.items[clickedGone.index] == "demo-clip-zh.mp4")
 
     // 验证并发限流探测：10 个目标限制并发为 3，峰值并发不得超过 3，且 unknown 不会误判为 gone。
-    let state = Mutex<(active: Int, peak: Int, gone: [Int])>((0, 0, []))
+    let state = OSAllocatedUnfairLock<(active: Int, peak: Int, gone: [Int])>(uncheckedState: (0, 0, []))
     await MediaViewerOrder.probeAvailability(
       items: Array(0..<10),
       maxConcurrency: 3,
       probe: { idx in
-        state.withLock {
+        state.withLockUnchecked {
           $0.active += 1
           $0.peak = max($0.peak, $0.active)
         }
         try? await Task.sleep(for: .milliseconds(15))
-        state.withLock { $0.active -= 1 }
+        state.withLockUnchecked { $0.active -= 1 }
         if idx % 3 == 0 { return .gone }
         if idx % 3 == 1 { return .available }
         return .unknown
       },
       onResult: { idx, result in
-        if result == .gone { state.withLock { $0.gone.append(idx) } }
+        if result == .gone { state.withLockUnchecked { $0.gone.append(idx) } }
       })
-    let summary = state.withLock { $0 }
+    let summary = state.withLockUnchecked { $0 }
     #expect(summary.peak <= 3)
     #expect(summary.peak >= 2)
     #expect(Set(summary.gone) == Set([0, 3, 6, 9]))

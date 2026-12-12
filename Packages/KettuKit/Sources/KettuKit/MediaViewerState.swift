@@ -1,5 +1,5 @@
 import Foundation
-import Synchronization
+import os
 
 /// 支持候选路径回退并缓存命中路径的分片媒体读取器。
 /// 视频流与大文件导出会连续发起多次字节范围 `media.read`，缓存首次成功命中的候选路径可避免每个分片重复试探失败候选。
@@ -9,7 +9,7 @@ public final class MediaRangeReader: Sendable {
   private let path: String
   private let sessionId: String?
   private let candidateCount: Int
-  private let resolved = Mutex<String?>(nil)
+  private let resolved = OSAllocatedUnfairLock<String?>(uncheckedState: nil)
 
   public init(client: HostClient, projectPath: String, path: String, sessionId: String? = nil) {
     self.client = client
@@ -21,23 +21,23 @@ public final class MediaRangeReader: Sendable {
 
   /// 当前已缓存的命中路径，便于测试校验缓存行为。
   public var resolvedPath: String? {
-    resolved.withLock { $0 }
+    resolved.withLockUnchecked { $0 }
   }
 
   /// 读取指定字节范围；若已命中缓存路径则直接请求，失败时（存在其他候选时）清缓存并回退完整探测。
   public func read(offset: Int? = nil, length: Int? = nil) async throws -> MediaRead {
-    if let cached = resolved.withLock({ $0 }) {
+    if let cached = resolved.withLockUnchecked({ $0 }) {
       let read = try await client.readMedia(
         projectPath: projectPath, path: cached, sessionId: sessionId, offset: offset, length: length)
       if case .granted = read { return read }
-      resolved.withLock { if $0 == cached { $0 = nil } }
+      resolved.withLockUnchecked { if $0 == cached { $0 = nil } }
       // 仅有一个候选路径时无需重复请求同一路径。
       if candidateCount <= 1 { return read }
     }
     let outcome = try await client.readMediaResolvingFallback(
       projectPath: projectPath, path: path, sessionId: sessionId, offset: offset, length: length)
     if let hit = outcome.resolvedPath {
-      resolved.withLock { $0 = hit }
+      resolved.withLockUnchecked { $0 = hit }
     }
     return outcome.read
   }

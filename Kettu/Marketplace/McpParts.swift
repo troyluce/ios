@@ -144,7 +144,7 @@ struct McpRow<Lines: View, Actions: View, Trailing: View>: View {
         HStack(spacing: 6) { trailing }
           .frame(maxHeight: .infinity, alignment: .center)
       }
-      Group(subviews: actions) { views in
+      KettuSubviews(subviews: actions) { views in
         if !views.isEmpty {
           HStack(spacing: 9) { views }
             .padding(.top, 8)

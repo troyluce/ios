@@ -1,5 +1,5 @@
 import Foundation
-import Synchronization
+import os
 import os
 
 /// Dedicated X25519 key pair used exclusively for sealing and opening Live Activity envelopes.
@@ -18,7 +18,7 @@ public final class LiveActivityKeyStore: Sendable {
   public static let shared = LiveActivityKeyStore()
 
   private let folderProvider: @Sendable () -> URL?
-  private let cached = Mutex<NoiseKeyPair?>(nil)
+  private let cached = OSAllocatedUnfairLock<NoiseKeyPair?>(uncheckedState: nil)
 
   public init(folder: @escaping @Sendable () -> URL? = { AppGroup.container }) {
     self.folderProvider = folder
@@ -27,7 +27,7 @@ public final class LiveActivityKeyStore: Sendable {
   /// Returns the existing Live Activity key pair or creates and persists a new one in the App Group.
   /// Intended for the main app process only; widget extensions should call `existingKey()`.
   public func key() throws -> NoiseKeyPair {
-    try cached.withLock { cached in
+    try cached.withLockUnchecked { cached in
       if let cached { return cached }
       guard let folder = folderProvider() else {
         throw LiveActivityKeyError.missingAppGroup
@@ -47,7 +47,7 @@ public final class LiveActivityKeyStore: Sendable {
   /// Returns the persisted Live Activity key pair if already created by the main app; nil otherwise.
   /// Performs zero Keychain / `securityd` calls, making it safe inside widget extensions on all iOS versions.
   public func existingKey() -> NoiseKeyPair? {
-    cached.withLock { cached -> NoiseKeyPair? in
+    cached.withLockUnchecked { cached -> NoiseKeyPair? in
       if let cached { return cached }
       guard let folder = folderProvider() else { return nil }
       let file = AppGroupFile.liveActivityKey(in: folder)
@@ -70,7 +70,7 @@ public final class LiveActivityKeyStore: Sendable {
 
   /// Clears the in-memory cache (used by tests after modifying files on disk).
   public func clearCache() {
-    cached.withLock { $0 = nil }
+    cached.withLockUnchecked { $0 = nil }
   }
 }
 

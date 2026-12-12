@@ -1,5 +1,5 @@
 import Foundation
-import Synchronization
+import os
 import Testing
 
 @testable import KettuKit
@@ -10,18 +10,18 @@ private final class DrivesStubChannel: HostChannel, Sendable {
     var response: JSONValue
   }
 
-  private let state: Mutex<State>
+  private let state: OSAllocatedUnfairLock<State>
 
   init(response: JSONValue) {
-    self.state = Mutex(State(response: response))
+    self.state = OSAllocatedUnfairLock(uncheckedState: State(response: response))
   }
 
   var requests: [(method: String, params: JSONValue)] {
-    state.withLock { $0.requests }
+    state.withLockUnchecked { $0.requests }
   }
 
   func request(_ method: String, _ params: JSONValue) async throws -> JSONValue {
-    state.withLock {
+    state.withLockUnchecked {
       $0.requests.append((method, params))
       return $0.response
     }

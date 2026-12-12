@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 import Security
-import Synchronization
+import os
 import Testing
 
 @testable import KettuKit
@@ -238,17 +238,17 @@ struct RegionVectors: Decodable {
   @Test func readsTheRelayTokenTheAccountServiceGives() async throws {
     let file = try #require(RegionVectors.file)
     let answer = try JSONEncoder().encode(file.relayToken.answer)
-    let asked = Mutex<URLRequest?>(nil)
+    let asked = OSAllocatedUnfairLock<URLRequest?>(uncheckedState: nil)
     let service = AccountService(
       base: URL(string: "https://www.kettu.test")!,
       fetch: { request in
-        asked.withLock { $0 = request }
+        asked.withLockUnchecked { $0 = request }
         return (answer, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
       })
     let token = try await service.relayToken("access")
     #expect(token.token == file.relayToken.answer["token"]?.stringValue)
     #expect(token.expiresAt == Date(timeIntervalSince1970: 1_763_203_600))
-    let request = try #require(asked.withLock { $0 })
+    let request = try #require(asked.withLockUnchecked { $0 })
     #expect(request.httpMethod == "POST")
     #expect(request.url?.absoluteString == "https://www.kettu.test/api/v1/relay/token")
     #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer access")
@@ -431,13 +431,13 @@ private final class FakeRegionRelays: Sendable {
     var relayTokenLife: TimeInterval = 3600
   }
 
-  let state: Mutex<State>
-  let clock = Mutex(Date(timeIntervalSince1970: 1_763_200_000))
+  let state: OSAllocatedUnfairLock<State>
+  let clock = OSAllocatedUnfairLock(uncheckedState: Date(timeIntervalSince1970: 1_763_200_000))
   let file: RegionVectors
 
   init(_ file: RegionVectors) {
     self.file = file
-    state = Mutex(State(list: file.regions.signed))
+    state = OSAllocatedUnfairLock(uncheckedState: State(list: file.regions.signed))
   }
 
   func service(
@@ -448,11 +448,11 @@ private final class FakeRegionRelays: Sendable {
       main: main, keys: file.keys, file: url,
       accessToken: { _ in access },
       exchange: { [self] in
-        try state.withLock { state in
+        try state.withLockUnchecked { state in
           state.exchanges += 1
           if state.exchangeFails { throw URLError(.notConnectedToInternet) }
           return RelayToken(
-            token: "kr1.\(state.exchanges)", expiresAt: clock.withLock { $0 }.addingTimeInterval(state.relayTokenLife))
+            token: "kr1.\(state.exchanges)", expiresAt: clock.withLockUnchecked { $0 }.addingTimeInterval(state.relayTokenLife))
         }
       },
       fetch: { [self] request in
@@ -465,12 +465,12 @@ private final class FakeRegionRelays: Sendable {
         }
         switch url.path() {
         case Relay.infoPath:
-          let features = state.withLock { $0.features }
+          let features = state.withLockUnchecked { $0.features }
           return try answer(
             200, ["relay": "kettu", "protocol": 1, "regions": [], "features": .array(features.map(JSONValue.string))],
             [:])
         case Relay.regionsPath:
-          let (list, etag) = state.withLock { state in
+          let (list, etag) = state.withLockUnchecked { state in
             state.listReads += 1
             return (state.list, state.etag)
           }
@@ -478,14 +478,14 @@ private final class FakeRegionRelays: Sendable {
           return try answer(200, list, ["ETag": etag])
         case Relay.reportsPath:
           let body = try JSONDecoder().decode(JSONValue.self, from: request.httpBody ?? Data())
-          state.withLock { $0.reports.append((request.value(forHTTPHeaderField: "Authorization"), body)) }
+          state.withLockUnchecked { $0.reports.append((request.value(forHTTPHeaderField: "Authorization"), body)) }
           return try answer(204, nil, [:])
         default:
           return try answer(404, nil, [:])
         }
       },
-      ping: { [self] endpoint in state.withLock { $0.pings[endpoint.origin] } },
-      timing: timing, now: { [self] in clock.withLock { $0 } })
+      ping: { [self] endpoint in state.withLockUnchecked { $0.pings[endpoint.origin] } },
+      timing: timing, now: { [self] in clock.withLockUnchecked { $0 } })
   }
 
   func origin(_ id: String) -> String { file.regions.list.regions.first { $0.id == id }!.url }
@@ -496,7 +496,7 @@ private final class FakeRegionRelays: Sendable {
   private func running(
     _ relays: FakeRegionRelays, file: URL? = nil, timing: RelayRegionService.Timing = RelayRegionService.Timing()
   ) async throws -> RelayRegionService {
-    relays.state.withLock { state in
+    relays.state.withLockUnchecked { state in
       state.pings = [
         relays.origin("main"): 20, relays.origin("hk-1"): 30, relays.origin("sh-1"): 10, relays.origin("tyo-2"): 1,
       ]
@@ -529,19 +529,19 @@ private final class FakeRegionRelays: Sendable {
     let relays = FakeRegionRelays(file)
     var timing = RelayRegionService.Timing()
     timing.retryGap = 0
-    relays.state.withLock { $0.pings = [relays.origin("hk-1"): 30] }
+    relays.state.withLockUnchecked { $0.pings = [relays.origin("hk-1"): 30] }
     let service = relays.service(timing: timing)
     await service.setActive(true)
     await service.setForeground(true)
     try await waitFor { await service.snapshot.serial == 42 }
-    relays.state.withLock { state in
+    relays.state.withLockUnchecked { state in
       state.list = file.regions.lowerSerial
       state.etag = "\"41\""
     }
     // A read under way when a region fails is not repeated.
     try await waitFor {
       await service.failed()
-      return relays.state.withLock { $0.listReads } >= 2
+      return relays.state.withLockUnchecked { $0.listReads } >= 2
     }
     try await Task.sleep(for: .milliseconds(50))
     #expect(await service.snapshot.serial == 42)
@@ -570,7 +570,7 @@ private final class FakeRegionRelays: Sendable {
     // A region that drains is tried last for a while.
     await service.drained(relays.origin("hk-1"))
     #expect(await service.ranked("host")?.map(\.id) == ["main", "sh-1", "hk-1"])
-    relays.clock.withLock { $0 += 3 * 60 }
+    relays.clock.withLockUnchecked { $0 += 3 * 60 }
     #expect(await service.ranked("host")?.first?.id == "hk-1")
   }
 
@@ -584,13 +584,13 @@ private final class FakeRegionRelays: Sendable {
     #expect(await service.token(refused: nil) == "kr1.1")
     #expect(await service.allowed([file.regions.main, "https://hk-1.relay.kettu.sh"]).count == 2)
     // Under ten minutes left, a new one.
-    relays.clock.withLock { $0 += 51 * 60 }
+    relays.clock.withLockUnchecked { $0 += 51 * 60 }
     #expect(await service.token(refused: nil) == "kr1.2")
     // One a relay refused is replaced once.
     #expect(await service.token(refused: "kr1.2") == "kr1.3")
     // Without one to be had, the access token, which only the main relay gets.
-    relays.state.withLock { $0.exchangeFails = true }
-    relays.clock.withLock { $0 += 2 * 60 * 60 }
+    relays.state.withLockUnchecked { $0.exchangeFails = true }
+    relays.clock.withLockUnchecked { $0 += 2 * 60 * 60 }
     #expect(await service.token(refused: nil) == "access")
     #expect(await service.allowed([file.regions.main, "https://hk-1.relay.kettu.sh"]) == [file.regions.main])
     #expect(await service.preferMessage() == nil)
@@ -599,12 +599,12 @@ private final class FakeRegionRelays: Sendable {
   @Test func givesTheAccessTokenWhereTheRelaysTakeNoOther() async throws {
     let file = try #require(RegionVectors.file)
     let relays = FakeRegionRelays(file)
-    relays.state.withLock { $0.features = ["hosts"] }
+    relays.state.withLockUnchecked { $0.features = ["hosts"] }
     let service = relays.service()
     await service.setActive(true)
     #expect(await service.token(refused: nil) == "access")
     #expect(await service.allowed([file.regions.main, "https://hk-1.relay.kettu.sh"]).count == 2)
-    #expect(relays.state.withLock { $0.exchanges } == 0)
+    #expect(relays.state.withLockUnchecked { $0.exchanges } == 0)
     await service.setActive(false)
     #expect(await relays.service(access: nil).token(refused: nil) == nil)
   }
@@ -618,13 +618,13 @@ private final class FakeRegionRelays: Sendable {
     await service.dialed(relays.origin("hk-1"), .joined)
     await service.dialed(relays.origin("sh-1"), .unreachable)
     try await Task.sleep(for: .milliseconds(50))
-    #expect(relays.state.withLock { $0.reports.isEmpty })
+    #expect(relays.state.withLockUnchecked { $0.reports.isEmpty })
     // Back in front the next day, it sends the day before with a fresh relay token.
     await service.setForeground(false)
-    relays.clock.withLock { $0 += 86_400 }
+    relays.clock.withLockUnchecked { $0 += 86_400 }
     await service.setForeground(true)
-    try await waitFor { relays.state.withLock { !$0.reports.isEmpty } }
-    let (token, body) = try #require(relays.state.withLock { $0.reports.first })
+    try await waitFor { relays.state.withLockUnchecked { !$0.reports.isEmpty } }
+    let (token, body) = try #require(relays.state.withLockUnchecked { $0.reports.first })
     #expect(token == "Bearer kr1.2")
     #expect(body["app"] == "ios")
     guard case .array(let regions)? = body["regions"] else {
@@ -640,7 +640,7 @@ private final class FakeRegionRelays: Sendable {
     let file = try #require(RegionVectors.file)
     let relays = FakeRegionRelays(file)
     // Only main answers pings; hk-1 and sh-1 fail background RTT probes.
-    relays.state.withLock { $0.pings = [relays.origin("main"): 80] }
+    relays.state.withLockUnchecked { $0.pings = [relays.origin("main"): 80] }
     var timing = RelayRegionService.Timing()
     timing.firstReport = 0
     let service = relays.service(timing: timing)
@@ -655,10 +655,10 @@ private final class FakeRegionRelays: Sendable {
     await service.dialed(relays.origin("main"), .joined)
 
     await service.setForeground(false)
-    relays.clock.withLock { $0 += 86_400 }
+    relays.clock.withLockUnchecked { $0 += 86_400 }
     await service.setForeground(true)
-    try await waitFor { relays.state.withLock { !$0.reports.isEmpty } }
-    let (_, body) = try #require(relays.state.withLock { $0.reports.first })
+    try await waitFor { relays.state.withLockUnchecked { !$0.reports.isEmpty } }
+    let (_, body) = try #require(relays.state.withLockUnchecked { $0.reports.first })
     guard case .array(let regions)? = body["regions"] else {
       Issue.record("No regions")
       return
@@ -674,7 +674,7 @@ private final class FakeRegionRelays: Sendable {
     let file = try #require(RegionVectors.file)
     let relays = FakeRegionRelays(file)
     // 初始仅 main 有响应，sh-1 测速失败返回 nil。
-    relays.state.withLock { $0.pings = [relays.origin("main"): 200] }
+    relays.state.withLockUnchecked { $0.pings = [relays.origin("main"): 200] }
     var timing = RelayRegionService.Timing()
     timing.measureEvery = 4 * 60 * 60
     timing.retryMeasure = 5 * 60
@@ -685,12 +685,12 @@ private final class FakeRegionRelays: Sendable {
     #expect(await service.snapshot.roundTrips[relays.origin("sh-1")] == nil)
 
     // 6 分钟后（大于 retryMeasure 但远小于 measureEvery），sh-1 恢复可达，回前台应立刻重测并得到延迟，而 main 不重测。
-    relays.state.withLock {
+    relays.state.withLockUnchecked {
       $0.pings[relays.origin("sh-1")] = 25
       $0.pings[relays.origin("main")] = 999
     }
     await service.setForeground(false)
-    relays.clock.withLock { $0 += 6 * 60 }
+    relays.clock.withLockUnchecked { $0 += 6 * 60 }
     await service.setForeground(true)
     try await waitFor { await service.snapshot.roundTrips[relays.origin("sh-1")] == 25 }
     #expect(await service.snapshot.roundTrips[relays.origin("main")] == 200)
@@ -700,7 +700,7 @@ private final class FakeRegionRelays: Sendable {
     let file = try #require(RegionVectors.file)
     let relays = FakeRegionRelays(file)
     // Make main faster than hk-1 so naive RelayRegions.fastest would include "main".
-    relays.state.withLock { state in
+    relays.state.withLockUnchecked { state in
       state.pings = [
         relays.origin("sh-1"): 10,
         relays.origin("main"): 20,
@@ -760,8 +760,8 @@ private final class FakeRegionRelays: Sendable {
     let tampered43 = try signList(serial: 43, with: wrongKey)
     let list44 = try signList(serial: 44, with: signingKey, extraRegion: true)
 
-    let mainDown = Mutex(false)
-    let mirrorCalls = Mutex<[(origin: String, pin: String?)]>([])
+    let mainDown = OSAllocatedUnfairLock(uncheckedState: false)
+    let mirrorCalls = OSAllocatedUnfairLock<[(origin: String, pin: String?)]>(uncheckedState: [])
     let fileURL = FileManager.default.temporaryDirectory.appending(path: "kettu-mirror-\(UUID()).json")
     defer { try? FileManager.default.removeItem(at: fileURL) }
 
@@ -778,19 +778,19 @@ private final class FakeRegionRelays: Sendable {
         pinnedFetch: { endpoint, request in
           let url = request.url!
           if url.path == Relay.infoPath {
-            if mainDown.withLock({ $0 }) { throw URLError(.cannotConnectToHost) }
+            if mainDown.withLockUnchecked({ $0 }) { throw URLError(.cannotConnectToHost) }
             let info = Data(
               #"{"relay":"kettu","protocol":1,"regions":[],"features":["hosts","regions","relay-tokens"]}"#.utf8)
             return (info, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
           }
           if url.path == Relay.regionsPath {
             if endpoint.origin == main {
-              if mainDown.withLock({ $0 }) { throw URLError(.cannotConnectToHost) }
+              if mainDown.withLockUnchecked({ $0 }) { throw URLError(.cannotConnectToHost) }
               return (
                 list42, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: ["ETag": "\"42\""])!
               )
             }
-            mirrorCalls.withLock { $0.append((endpoint.origin, endpoint.pin)) }
+            mirrorCalls.withLockUnchecked { $0.append((endpoint.origin, endpoint.pin)) }
             if endpoint.origin == shOrigin {
               // First mirror serves tampered signature; must be rejected and fallback continues.
               return (tampered43, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
@@ -816,13 +816,13 @@ private final class FakeRegionRelays: Sendable {
     // Cold launch while main is completely blocked: cached verified list still allows token exchange
     // and regional mirror fallback (pinned bare-IP tried first with its SPKI pin, bad sig rejected,
     // hk-1 accepted with serial 44, probe region tyo-2 never queried as mirror).
-    mainDown.withLock { $0 = true }
+    mainDown.withLockUnchecked { $0 = true }
     let cold = makeService()
     await cold.setActive(true)
     await cold.setForeground(true)
     try await waitFor { await cold.snapshot.serial == 44 }
 
-    let calls = mirrorCalls.withLock { $0 }
+    let calls = mirrorCalls.withLockUnchecked { $0 }
     #expect(calls.contains { $0.origin == shOrigin && $0.pin == shPin })
     #expect(calls.contains { $0.origin == hkOrigin && $0.pin == nil })
     #expect(!calls.contains { $0.origin == probeOrigin })
@@ -832,7 +832,7 @@ private final class FakeRegionRelays: Sendable {
   @Test func stopsProbingOwnRelayAfterHostRemoval() async throws {
     let file = try #require(RegionVectors.file)
     let ownOrigin = "https://removed-own.example.com"
-    let probed = Mutex<[String]>([])
+    let probed = OSAllocatedUnfairLock<[String]>(uncheckedState: [])
     let service = RelayRegionService(
       main: file.regions.main,
       keys: file.keys,
@@ -840,7 +840,7 @@ private final class FakeRegionRelays: Sendable {
       accessToken: { _ in nil },
       exchange: { throw URLError(.userAuthenticationRequired) },
       ping: { endpoint in
-        probed.withLock { $0.append(endpoint.origin) }
+        probed.withLockUnchecked { $0.append(endpoint.origin) }
         return 14
       })
     await service.setForeground(true)
@@ -851,13 +851,13 @@ private final class FakeRegionRelays: Sendable {
     await service.registerOwnRelays([OwnRelayEndpoint(url: ownOrigin)])
     #expect(await service.snapshot.ownRoundTrips[ownOrigin] == 14)
 
-    probed.withLock { $0.removeAll() }
+    probed.withLockUnchecked { $0.removeAll() }
     await service.removeHost("host-1")
     await service.registerOwnRelays([])
     await service.measureAll()
 
     #expect(await service.snapshot.ownRoundTrips[ownOrigin] == nil)
-    #expect(probed.withLock { $0 }.isEmpty)
+    #expect(probed.withLockUnchecked { $0 }.isEmpty)
   }
 
   @Test func buildsDiscoveryEndpointsFastestFirstAndGatesPinnedNodesOnRelayToken() async throws {
@@ -964,8 +964,8 @@ private final class FakeRegionRelays: Sendable {
     let fileURL = FileManager.default.temporaryDirectory.appending(path: "kettu-coldstart-\(UUID()).json")
     defer { try? FileManager.default.removeItem(at: fileURL) }
 
-    let failRegions = Mutex(false)
-    let seenIfNoneMatch = Mutex<[String?]>([])
+    let failRegions = OSAllocatedUnfairLock(uncheckedState: false)
+    let seenIfNoneMatch = OSAllocatedUnfairLock<[String?]>(uncheckedState: [])
     var timing = RelayRegionService.Timing()
     timing.retryGap = 0
 
@@ -984,8 +984,8 @@ private final class FakeRegionRelays: Sendable {
             return (info, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
           }
           if url.path == Relay.regionsPath {
-            seenIfNoneMatch.withLock { $0.append(request.value(forHTTPHeaderField: "If-None-Match")) }
-            if failRegions.withLock({ $0 }) { throw URLError(.cannotConnectToHost) }
+            seenIfNoneMatch.withLockUnchecked { $0.append(request.value(forHTTPHeaderField: "If-None-Match")) }
+            if failRegions.withLockUnchecked({ $0 }) { throw URLError(.cannotConnectToHost) }
             return (
               local42Data,
               HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: ["ETag": "\"42\""])!
@@ -1004,7 +1004,7 @@ private final class FakeRegionRelays: Sendable {
     try await waitFor { await initial.snapshot.serial == 42 }
 
     // Block main refresh and feed a host-forwarded list at serial 43 containing bj-1 and updated sh-1.
-    failRegions.withLock { $0 = true }
+    failRegions.withLockUnchecked { $0 = true }
     await initial.hostRegions(
       "host-cn",
       message: ["type": "relay.regions", "list": forwarded43, "regions": [["id": "bj-1", "rtt": 12]]])
@@ -1040,10 +1040,10 @@ private final class FakeRegionRelays: Sendable {
     #expect(await cold.regionInfo(bjOrigin)?.name == "Beijing")
 
     // Because local serial (42) lagged saved.serial (43), ETag was cleared so refresh does not send If-None-Match.
-    seenIfNoneMatch.withLock { $0.removeAll() }
+    seenIfNoneMatch.withLockUnchecked { $0.removeAll() }
     await cold.setForeground(true)
-    try await waitFor { seenIfNoneMatch.withLock { !$0.isEmpty } }
-    #expect(seenIfNoneMatch.withLock { $0.first ?? "unexpected" } == nil)
+    try await waitFor { seenIfNoneMatch.withLockUnchecked { !$0.isEmpty } }
+    #expect(seenIfNoneMatch.withLockUnchecked { $0.first ?? "unexpected" } == nil)
 
     // Tampered forwarded envelopes persisted on disk are dropped on cold start verification.
     let tampered44 = try signList(
@@ -1094,10 +1094,10 @@ private final class FakeRegionRelays: Sendable {
     _ = await service.token(refused: nil)
 
     // Watch changes to ensure known-only updates emit changes even when host region list is empty.
-    let changeCount = Mutex(0)
+    let changeCount = OSAllocatedUnfairLock(uncheckedState: 0)
     let changes = service.changes()
     let watcher = Task {
-      for await _ in changes { changeCount.withLock { $0 += 1 } }
+      for await _ in changes { changeCount.withLockUnchecked { $0 += 1 } }
     }
     defer { watcher.cancel() }
 
@@ -1119,7 +1119,7 @@ private final class FakeRegionRelays: Sendable {
         ])
       await service.hostRegions("h-\(serial)", message: ["type": "relay.regions", "list": env, "regions": []])
     }
-    try await waitFor { changeCount.withLock { $0 } >= 1 }
+    try await waitFor { changeCount.withLockUnchecked { $0 } >= 1 }
 
     // Highest serial (19) wins for shared region id in originsById and officialOrigin(forId:).
     let snap = await service.snapshot
@@ -1185,10 +1185,10 @@ private final class FakeRegionRelays: Sendable {
     // Initial healthy order: hk-1 (71ms) < main (202ms) < sh-1 (host leg nil, dev 10ms).
     #expect(await service.ranked(hostId)?.map(\.id) == ["hk-1", "main", "sh-1"])
 
-    let changeCount = Mutex(0)
+    let changeCount = OSAllocatedUnfairLock(uncheckedState: 0)
     let changes = service.changes()
     let watcher = Task {
-      for await _ in changes { changeCount.withLock { $0 += 1 } }
+      for await _ in changes { changeCount.withLockUnchecked { $0 += 1 } }
     }
     defer { watcher.cancel() }
     // Ensure the background watcher task has registered with the actor before triggering changes.
@@ -1198,7 +1198,7 @@ private final class FakeRegionRelays: Sendable {
     // 1st failure on hk-1 activates 90s drop cooldown: hk-1 moves behind healthy main & sh-1,
     // even if the user manually selected hk-1.
     await service.setPreference(.official(id: "hk-1"))
-    try await waitFor { changeCount.withLock { $0 } >= 1 }
+    try await waitFor { changeCount.withLockUnchecked { $0 } >= 1 }
     #expect(
       await service.rankedEndpoints(for: hostId, hostRelay: hostRelay, includeOfficial: true).first?.origin == hkOrigin)
     await service.failed(origin: hkOrigin)
@@ -1216,31 +1216,31 @@ private final class FakeRegionRelays: Sendable {
     // Advance 3 minutes: drain (2m) and 90s cooldown both expire, but hk-1 still carries its +120
     // failure penalty (24.85 + 120 = 144.85 > main's 104.5).
     await service.setPreference(.automatic)
-    try await waitFor { changeCount.withLock { $0 } >= 2 }
-    relays.clock.withLock { $0 += 3 * 60 }
+    try await waitFor { changeCount.withLockUnchecked { $0 } >= 2 }
+    relays.clock.withLockUnchecked { $0 += 3 * 60 }
     #expect(await !service.isCoolingDown(hkOrigin))
     #expect(await service.ranked(hostId)?.map(\.id) == ["main", "hk-1", "sh-1"])
 
     // Two failures on sh-1 within 10m enter 15m repeated-failure cooldown, emit changed(), and
     // exclude sh-1 from preferMessage().
     #expect(await service.preferMessage()?["regions"] == ["sh-1", "main"])
-    let changesBefore = changeCount.withLock { $0 }
+    let changesBefore = changeCount.withLockUnchecked { $0 }
     await service.failed(origin: shOrigin)
     #expect(await service.preferMessage()?["regions"] == ["sh-1", "main"])
-    relays.clock.withLock { $0 += 60 }
+    relays.clock.withLockUnchecked { $0 += 60 }
     await service.failed(origin: shOrigin)
     #expect(await service.isRepeatedFailureCoolingDown(shOrigin))
     #expect(await service.preferMessage()?["regions"] == ["main", "hk-1"])
-    try await waitFor { changeCount.withLock { $0 } > changesBefore }
+    try await waitFor { changeCount.withLockUnchecked { $0 } > changesBefore }
 
     // 12 minutes after second sh-1 failure: 10m failure window expired, 15m cooldown still active.
-    relays.clock.withLock { $0 += 12 * 60 }
+    relays.clock.withLockUnchecked { $0 += 12 * 60 }
     #expect(await service.recentFailureCount(shOrigin) == 0)
     #expect(await service.isRepeatedFailureCoolingDown(shOrigin))
     #expect(await service.preferMessage()?["regions"] == ["main", "hk-1"])
 
     // After 15 minutes total: sh-1 returns to preferMessage().
-    relays.clock.withLock { $0 += 3 * 60 }
+    relays.clock.withLockUnchecked { $0 += 3 * 60 }
     #expect(await !service.isRepeatedFailureCoolingDown(shOrigin))
     #expect(await service.preferMessage()?["regions"] == ["sh-1", "main"])
   }
@@ -1250,7 +1250,7 @@ private final class FakeRegionRelays: Sendable {
   @Test func tellsTheHostItsFastestAndConnectsThroughTheHostsRegionsByTheWholePath() async throws {
     let file = try #require(RegionVectors.file)
     let regions = FakeRegionRelays(file)
-    regions.state.withLock { state in
+    regions.state.withLockUnchecked { state in
       state.pings = [
         regions.origin("main"): 20, regions.origin("hk-1"): 30, regions.origin("sh-1"): 10,
       ]
@@ -1313,7 +1313,7 @@ private final class FakeRegionRelays: Sendable {
     let relays = FakeRegionRelays(file)
     let ownOrigin = "https://own.relay.example"
     let ownEndpoint = OwnRelayEndpoint(url: ownOrigin)
-    relays.state.withLock { state in
+    relays.state.withLockUnchecked { state in
       state.pings = [
         relays.origin("main"): 60,
         relays.origin("hk-1"): 30,
@@ -1372,7 +1372,7 @@ private final class FakeRegionRelays: Sendable {
     let regions = FakeRegionRelays(file)
     let shOrigin = regions.origin("sh-1")
     let main = file.regions.main
-    regions.state.withLock { state in
+    regions.state.withLockUnchecked { state in
       state.pings = [main: 200, regions.origin("hk-1"): 150, shOrigin: 10]
     }
     var serviceTiming = RelayRegionService.Timing()
@@ -1383,8 +1383,8 @@ private final class FakeRegionRelays: Sendable {
     try await waitFor { await service.snapshot.roundTrips.count == 3 }
 
     let loopback = DirectAddress(host: "127.0.0.1", port: 47123)
-    let directUp = Mutex(false)
-    let relayOn = Mutex(true)
+    let directUp = OSAllocatedUnfairLock(uncheckedState: false)
+    let relayOn = OSAllocatedUnfairLock(uncheckedState: true)
     let setup = await Setup(addresses: [loopback])
     let hostRelay = HostRelay(id: Relay.hostId(publicKey: Data(repeating: 21, count: 32)), urls: [main])
     let relays = FakeRelays()
@@ -1401,7 +1401,7 @@ private final class FakeRegionRelays: Sendable {
       main: main,
       token: { await service.token(refused: $0) },
       regions: service,
-      allowed: { relayOn.withLock { $0 } },
+      allowed: { relayOn.withLockUnchecked { $0 } },
       open: relays.open)
     access.stagger = .milliseconds(50)
 
@@ -1413,7 +1413,7 @@ private final class FakeRegionRelays: Sendable {
       relay: access,
       timing: fastTiming,
       connect: { address in
-        guard address == loopback, directUp.withLock({ $0 }) else { throw TransportError.closed }
+        guard address == loopback, directUp.withLockUnchecked({ $0 }) else { throw TransportError.closed }
         return await setup.host.connect()
       })
     let recorder = Recorder(channel.messages())
@@ -1429,10 +1429,10 @@ private final class FakeRegionRelays: Sendable {
 
     // Verify bare-IP official region connect was counted in daily stats (not skipped as own relay).
     await service.setForeground(false)
-    regions.clock.withLock { $0 += 86_400 }
+    regions.clock.withLockUnchecked { $0 += 86_400 }
     await service.setForeground(true)
-    try await waitFor { regions.state.withLock { !$0.reports.isEmpty } }
-    let report = try #require(regions.state.withLock { $0.reports.first?.body })
+    try await waitFor { regions.state.withLockUnchecked { !$0.reports.isEmpty } }
+    let report = try #require(regions.state.withLockUnchecked { $0.reports.first?.body })
     guard case .array(let reportedRegions)? = report["regions"] else {
       Issue.record("Expected reported regions")
       return
@@ -1440,8 +1440,8 @@ private final class FakeRegionRelays: Sendable {
     #expect(reportedRegions.first { $0["id"] == "sh-1" }?["connects"] == 1)
 
     // Turning OFF official Kettu relay MUST disconnect the bare-IP official region session.
-    directUp.withLock { $0 = true }
-    relayOn.withLock { $0 = false }
+    directUp.withLockUnchecked { $0 = true }
+    relayOn.withLockUnchecked { $0 = false }
     await channel.relayChanged()
     try await recorder.until { $0.reaches.last == .direct(loopback) && $0.states.last == .connected }
     #expect(relays.sockets.allSatisfy { $0.isClosed })
@@ -1453,7 +1453,7 @@ private final class FakeRegionRelays: Sendable {
     let regions = FakeRegionRelays(file)
     let main = file.regions.main
     let hkOrigin = regions.origin("hk-1")
-    regions.state.withLock { state in
+    regions.state.withLockUnchecked { state in
       state.pings = [main: 200, hkOrigin: 15, regions.origin("sh-1"): 100]
     }
     let service = regions.service()
@@ -1462,13 +1462,13 @@ private final class FakeRegionRelays: Sendable {
     try await waitFor { await service.snapshot.roundTrips.count == 3 }
 
     let loopback = DirectAddress(host: "127.0.0.1", port: 47123)
-    let directUp = Mutex(false)
+    let directUp = OSAllocatedUnfairLock(uncheckedState: false)
     let setup = await Setup(addresses: [loopback])
     let hostRelay = HostRelay(id: Relay.hostId(publicKey: Data(repeating: 22, count: 32)), urls: [main])
     let relays = FakeRelays()
     // Give the initial main relay connection higher RTT so hk-1 is clearly faster once compared
     // under the 150ms sweet-spot compression and 25ms composite gain hysteresis.
-    relays.latency.withLock { $0 = .milliseconds(220) }
+    relays.latency.withLockUnchecked { $0 = .milliseconds(220) }
     relays.online(hostRelay.id, host: setup.host)
     relays.accept("kr1.1")
     await setup.host.useRelay(hostRelay)
@@ -1493,7 +1493,7 @@ private final class FakeRegionRelays: Sendable {
       relay: access,
       timing: fastTiming,
       connect: { address in
-        guard address == loopback, directUp.withLock({ $0 }) else { throw TransportError.closed }
+        guard address == loopback, directUp.withLockUnchecked({ $0 }) else { throw TransportError.closed }
         return await setup.host.connect()
       })
     let recorder = Recorder(channel.messages())
@@ -1507,12 +1507,12 @@ private final class FakeRegionRelays: Sendable {
 
     // Lower relay latency to 100ms so hk-1 beats main (220ms) by >25 composite score while still
     // leaving >=25 composite gain for direct LAN (~1ms) to take over next.
-    relays.latency.withLock { $0 = .milliseconds(100) }
+    relays.latency.withLockUnchecked { $0 = .milliseconds(100) }
     await channel.comparePaths()
     try await recorder.until { $0.reaches.last == .relay(origin: hkOrigin, region: "Hong Kong", own: false) }
 
     // Move to direct LAN so hk-1 becomes standby.
-    directUp.withLock { $0 = true }
+    directUp.withLockUnchecked { $0 = true }
     await channel.comparePaths()
     try await recorder.until { $0.reaches.last == .direct(loopback) }
     try await waitFor { await channel.hasStandby }
@@ -1580,7 +1580,7 @@ private final class FakeRegionRelays: Sendable {
 
     // Part B: Signed in with cached verified region list -> races fastest active official regions
     // (including bare-IP pinned sh-1) alongside relay.urls even when main and own are blocked/silent.
-    regions.state.withLock { state in
+    regions.state.withLockUnchecked { state in
       state.pings = [shOrigin: 12, regions.origin("hk-1"): 40, main: 250]
     }
     let service = regions.service()
@@ -1631,7 +1631,7 @@ private final class FakeRegionRelays: Sendable {
     let main = file.regions.main
     let shOrigin = regions.origin("sh-1")
     let shPin = try #require(file.regions.list.regions.first { $0.id == "sh-1" }?.pin)
-    regions.state.withLock { state in
+    regions.state.withLockUnchecked { state in
       state.pings = [shOrigin: 15, main: 200]
     }
     let service = regions.service()
@@ -1702,7 +1702,7 @@ private final class FakeRegionRelays: Sendable {
     let regions = FakeRegionRelays(file)
     let main = file.regions.main
     let customOwn = "https://198.51.100.9:7443"
-    regions.state.withLock { state in
+    regions.state.withLockUnchecked { state in
       state.pings = [main: 30, regions.origin("hk-1"): 60, customOwn: 40]
     }
     let service = regions.service()
@@ -1779,8 +1779,8 @@ private final class FakeRegionRelays: Sendable {
     let list10 = try signList(serial: 10, name: "Shanghai", names: ["en": "Shanghai"])
     let list11 = try signList(serial: 11, name: "Shanghai CN", names: ["en": "Shanghai CN", "zh-CN": "上海"])
     let list12 = try signList(serial: 12, name: "Shanghai East", names: ["en": "Shanghai East", "zh-CN": "上海东"])
-    let servedList = Mutex(list10)
-    let servedETag = Mutex("\"10\"")
+    let servedList = OSAllocatedUnfairLock(uncheckedState: list10)
+    let servedETag = OSAllocatedUnfairLock(uncheckedState: "\"10\"")
 
     var timing = RelayRegionService.Timing()
     timing.retryGap = 0
@@ -1798,8 +1798,8 @@ private final class FakeRegionRelays: Sendable {
           return (info, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
         if url.path == Relay.regionsPath {
-          let body = try JSONEncoder().encode(servedList.withLock { $0 })
-          let etag = servedETag.withLock { $0 }
+          let body = try JSONEncoder().encode(servedList.withLockUnchecked { $0 })
+          let etag = servedETag.withLockUnchecked { $0 }
           return (body, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: ["ETag": etag])!)
         }
         return (Data(), HTTPURLResponse(url: url, statusCode: 404, httpVersion: nil, headerFields: nil)!)
@@ -1811,7 +1811,7 @@ private final class FakeRegionRelays: Sendable {
     try await waitFor { await service.snapshot.serial == 10 }
 
     let loopback = DirectAddress(host: "127.0.0.1", port: 47123)
-    let directUp = Mutex(false)
+    let directUp = OSAllocatedUnfairLock(uncheckedState: false)
     let setup = await Setup(addresses: [loopback])
     let relayId = Relay.hostId(publicKey: setup.host.key.publicKey)
     let hostRelay = HostRelay(id: relayId, urls: [main])
@@ -1826,7 +1826,7 @@ private final class FakeRegionRelays: Sendable {
       message: ["type": "relay.regions", "list": list10, "regions": [["id": "sh-1", "rtt": 5]]])
 
     let relays = FakeRelays()
-    relays.latency.withLock { $0 = .milliseconds(100) }
+    relays.latency.withLockUnchecked { $0 = .milliseconds(100) }
     relays.online(relayId, host: setup.host)
     relays.accept("kr1.1")
     relays.set(.down, for: main)
@@ -1846,7 +1846,7 @@ private final class FakeRegionRelays: Sendable {
       relay: access,
       timing: fastTiming,
       connect: { address in
-        guard address == loopback, directUp.withLock({ $0 }) else { throw TransportError.closed }
+        guard address == loopback, directUp.withLockUnchecked({ $0 }) else { throw TransportError.closed }
         return await setup.host.connect()
       })
     let recorder = Recorder(channel.messages())
@@ -1865,19 +1865,19 @@ private final class FakeRegionRelays: Sendable {
     #expect(recorder.states == [.connecting, .connected])
 
     // Move to direct LAN so sh-1 becomes the standby, then update to list12 and drop direct.
-    directUp.withLock { $0 = true }
+    directUp.withLockUnchecked { $0 = true }
     await channel.comparePaths()
     try await recorder.until { $0.reaches.last == .direct(loopback) }
     try await waitFor { await channel.hasStandby }
 
-    servedList.withLock { $0 = list12 }
-    servedETag.withLock { $0 = "\"12\"" }
+    servedList.withLockUnchecked { $0 = list12 }
+    servedETag.withLockUnchecked { $0 = "\"12\"" }
     await service.failed()
     try await waitFor { await service.snapshot.serial == 12 }
     // Give regionWatch a moment to refresh the standby's reach metadata.
     try await Task.sleep(for: .milliseconds(60))
 
-    directUp.withLock { $0 = false }
+    directUp.withLockUnchecked { $0 = false }
     await setup.host.drop()
     try await recorder.until {
       $0.reaches.last
@@ -1892,14 +1892,14 @@ private final class FakeRegionRelays: Sendable {
     let regions = FakeRegionRelays(file)
     let main = file.regions.main
     let customOwn = "https://198.51.100.9:7443"
-    regions.state.withLock { $0.pings = [main: 120, customOwn: 10] }
+    regions.state.withLockUnchecked { $0.pings = [main: 120, customOwn: 10] }
     var serviceTiming = RelayRegionService.Timing()
     serviceTiming.retryGap = 0
     let service = regions.service(timing: serviceTiming)
     await service.setActive(true)
     await service.setForeground(true)
     try await waitFor { await service.snapshot.serial == 42 }
-    let readsBeforeDrain = regions.state.withLock { $0.listReads }
+    let readsBeforeDrain = regions.state.withLockUnchecked { $0.listReads }
 
     let setup = await Setup(addresses: [])
     let relayId = Relay.hostId(publicKey: setup.host.key.publicKey)
@@ -1935,7 +1935,7 @@ private final class FakeRegionRelays: Sendable {
     relays.sockets.last?.drain()
     try await recorder.until { $0.reaches.last == .relay(origin: main, region: nil, own: false) }
     try await Task.sleep(for: .milliseconds(80))
-    #expect(regions.state.withLock { $0.listReads } == readsBeforeDrain)
+    #expect(regions.state.withLockUnchecked { $0.listReads } == readsBeforeDrain)
     await channel.stop()
   }
 
@@ -1945,7 +1945,7 @@ private final class FakeRegionRelays: Sendable {
     let main = file.regions.main
     let shOrigin = regions.origin("sh-1")
     let shPin = try #require(file.regions.list.regions.first { $0.id == "sh-1" }?.pin)
-    regions.state.withLock { $0.pings = [shOrigin: 10, main: 200] }
+    regions.state.withLockUnchecked { $0.pings = [shOrigin: 10, main: 200] }
     let service = regions.service()
     await service.setActive(true)
     await service.setForeground(true)
@@ -2013,9 +2013,9 @@ private final class FakeRegionRelays: Sendable {
 
     let list10 = try signList(serial: 10, hkPenalty: 0)
     let list11 = try signList(serial: 11, hkPenalty: 200)
-    let servedList = Mutex(list10)
-    let servedETag = Mutex("\"10\"")
-    let clock = Mutex(Date(timeIntervalSince1970: 1_763_200_000))
+    let servedList = OSAllocatedUnfairLock(uncheckedState: list10)
+    let servedETag = OSAllocatedUnfairLock(uncheckedState: "\"10\"")
+    let clock = OSAllocatedUnfairLock(uncheckedState: Date(timeIntervalSince1970: 1_763_200_000))
 
     var serviceTiming = RelayRegionService.Timing()
     serviceTiming.retryGap = 0
@@ -2024,7 +2024,7 @@ private final class FakeRegionRelays: Sendable {
       keys: keys,
       file: nil,
       accessToken: { _ in "access" },
-      exchange: { RelayToken(token: "kr1.1", expiresAt: clock.withLock { $0 }.addingTimeInterval(3600)) },
+      exchange: { RelayToken(token: "kr1.1", expiresAt: clock.withLockUnchecked { $0 }.addingTimeInterval(3600)) },
       fetch: { request in
         let url = request.url!
         if url.path == Relay.infoPath {
@@ -2033,8 +2033,8 @@ private final class FakeRegionRelays: Sendable {
           return (info, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
         if url.path == Relay.regionsPath {
-          let body = try JSONEncoder().encode(servedList.withLock { $0 })
-          let etag = servedETag.withLock { $0 }
+          let body = try JSONEncoder().encode(servedList.withLockUnchecked { $0 })
+          let etag = servedETag.withLockUnchecked { $0 }
           return (body, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: ["ETag": etag])!)
         }
         return (Data(), HTTPURLResponse(url: url, statusCode: 404, httpVersion: nil, headerFields: nil)!)
@@ -2043,7 +2043,7 @@ private final class FakeRegionRelays: Sendable {
         [hkOrigin: 10, shOrigin: 100, main: 120][endpoint.origin]
       },
       timing: serviceTiming,
-      now: { clock.withLock { $0 } })
+      now: { clock.withLockUnchecked { $0 } })
     await service.setActive(true)
     await service.setForeground(true)
     try await waitFor { await service.snapshot.roundTrips.count == 3 }
@@ -2065,7 +2065,7 @@ private final class FakeRegionRelays: Sendable {
       ])
 
     let relays = FakeRelays()
-    relays.latency.withLock { $0 = .milliseconds(30) }
+    relays.latency.withLockUnchecked { $0 = .milliseconds(30) }
     relays.online(relayId, host: setup.host)
     relays.accept("kr1.1")
 
@@ -2104,7 +2104,7 @@ private final class FakeRegionRelays: Sendable {
 
     // Part 3: Advance past cooldown, reconnect on hk-1, then deliver list11 with hk-1 penaltyMs=200.
     // comparePaths() must smoothly move off penalized hk-1 onto healthy higher-RTT main!
-    clock.withLock { $0 += 16 * 60 }
+    clock.withLockUnchecked { $0 += 16 * 60 }
     await channel.stop()
 
     let channel2 = RemoteChannel(
@@ -2118,8 +2118,8 @@ private final class FakeRegionRelays: Sendable {
     try await recorder2.until { $0.states.last == .connected }
     #expect(recorder2.reaches.last == .relay(origin: hkOrigin, region: "Hong Kong", own: false))
 
-    servedList.withLock { $0 = list11 }
-    servedETag.withLock { $0 = "\"11\"" }
+    servedList.withLockUnchecked { $0 = list11 }
+    servedETag.withLockUnchecked { $0 = "\"11\"" }
     await service.failed()
     try await waitFor { await service.snapshot.serial == 11 }
     #expect(await service.regionPenalty(hkOrigin) == 200)

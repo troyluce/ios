@@ -45,7 +45,7 @@ struct RoutinePage: View {
               .listRowInsets(EdgeInsets())
               .listRowBackground(Color.clear)
               .listRowSeparator(.hidden)
-              .containerValue(\.formBare, true)
+              .kettuFormBare()
           }
           head(routine)
             .formRowInsets(EdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14))
@@ -109,7 +109,7 @@ struct RoutinePage: View {
     }
     .scrollDismissesKeyboard(.interactively)
     .formPage(Text("Routine"))
-    .toolbarVisibility(.hidden, for: .tabBar)
+    .kettuToolbarVisibility(.hidden, for: .tabBar)
     .toolbar { toolbar }
     .navigationDestination(item: $openSession) { ref in
       RoutineRunScreen(ref: ref, host: host)
@@ -481,7 +481,7 @@ struct SchedulePage: View {
       }
     }
     .formPage(Text("Schedule"))
-    .toolbarVisibility(.hidden, for: .tabBar)
+    .kettuToolbarVisibility(.hidden, for: .tabBar)
     .onChange(of: schedule) {
       guard schedule != routine.schedule, schedule.problem(now: Date.now.timeIntervalSince1970 * 1000) == nil else {
         return

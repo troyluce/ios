@@ -1,36 +1,36 @@
 import Foundation
-import Synchronization
+import os
 import Testing
 
 @testable import KettuKit
 
 final class MemorySecrets: SecretStore {
-  let secrets = Mutex<[String: Data]>([:])
-  let adds = Mutex(0)
+  let secrets = OSAllocatedUnfairLock<[String: Data]>(uncheckedState: [:])
+  let adds = OSAllocatedUnfairLock(uncheckedState: 0)
 
-  func read(account: String) throws -> Data? { secrets.withLock { $0[account] } }
+  func read(account: String) throws -> Data? { secrets.withLockUnchecked { $0[account] } }
 
   func add(_ secret: Data, account: String) throws -> Data {
-    adds.withLock { $0 += 1 }
-    return secrets.withLock { secrets in
+    adds.withLockUnchecked { $0 += 1 }
+    return secrets.withLockUnchecked { secrets in
       if let kept = secrets[account] { return kept }
       secrets[account] = secret
       return secret
     }
   }
 
-  func write(_ secret: Data, account: String) throws { secrets.withLock { $0[account] = secret } }
+  func write(_ secret: Data, account: String) throws { secrets.withLockUnchecked { $0[account] = secret } }
 
-  func delete(account: String) throws { secrets.withLock { $0[account] = nil } }
+  func delete(account: String) throws { secrets.withLockUnchecked { $0[account] = nil } }
 }
 
 @Suite struct DeviceKeys {
   @Test func makesTheKeyOnFirstUseAndKeepsIt() throws {
     let secrets = MemorySecrets()
     let key = try DeviceKeyStore(store: secrets).key()
-    #expect(secrets.adds.withLock { $0 } == 1)
+    #expect(secrets.adds.withLockUnchecked { $0 } == 1)
     #expect(try DeviceKeyStore(store: secrets).key().publicKey == key.publicKey)
-    #expect(secrets.adds.withLock { $0 } == 1)
+    #expect(secrets.adds.withLockUnchecked { $0 } == 1)
   }
 
   @Test func givesEveryCallerTheSameKey() async throws {

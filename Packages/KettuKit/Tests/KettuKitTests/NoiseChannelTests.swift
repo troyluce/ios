@@ -1,6 +1,6 @@
 import CryptoKit
 import Foundation
-import Synchronization
+import os
 import Testing
 
 @testable import KettuKit
@@ -76,9 +76,9 @@ func patternBytes(_ length: Int) -> Data {
 }
 
 final class TestClock: Sendable {
-  private let value = Mutex(Date(timeIntervalSince1970: 0))
-  var now: Date { value.withLock { $0 } }
-  func set(_ date: Date) { value.withLock { $0 = date } }
+  private let value = OSAllocatedUnfairLock(uncheckedState: Date(timeIntervalSince1970: 0))
+  var now: Date { value.withLockUnchecked { $0 } }
+  func set(_ date: Date) { value.withLockUnchecked { $0 = date } }
 }
 
 private func channel(key: String, rekeyBytes: Int? = nil, clock: TestClock = TestClock()) -> NoiseChannel {

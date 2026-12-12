@@ -144,7 +144,7 @@ struct WorktreeSheet: View {
   var body: some View {
     NavigationStack(path: $path) {
       main
-        .toolbarVisibility(.hidden, for: .navigationBar)
+        .kettuToolbarVisibility(.hidden, for: .navigationBar)
         .navigationDestination(for: Page.self) { page in
           switch page {
           case .base:

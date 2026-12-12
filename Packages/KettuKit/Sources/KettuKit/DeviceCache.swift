@@ -1,6 +1,6 @@
 import CryptoKit
 import Foundation
-import Synchronization
+import os
 import os
 
 /// A host's lists as this device saved them while the host was connected.
@@ -144,7 +144,7 @@ public final class DeviceCache: Sendable {
   private let delay: TimeInterval
   private let longestWait: TimeInterval
   private let queue = DispatchQueue(label: "sh.kettu.device-cache", qos: .utility)
-  private let state = Mutex(State())
+  private let state = OSAllocatedUnfairLock(uncheckedState: State())
   /// The threads whose entries' sizes are kept.
   private static let sizedThreads = 4
 
@@ -166,19 +166,19 @@ public final class DeviceCache: Sendable {
   }
 
   /// The bytes written since it was made, for the benches.
-  public var bytesWritten: Int { state.withLock { $0.bytesWritten } }
+  public var bytesWritten: Int { state.withLockUnchecked { $0.bytesWritten } }
 
   // MARK: Reading
 
   public func lists(_ hostId: String) -> CachedLists? {
     let file = listsFile(hostId)
-    if case .lists(let lists)? = state.withLock({ $0.pending[file]?.content }) { return lists }
+    if case .lists(let lists)? = state.withLockUnchecked({ $0.pending[file]?.content }) { return lists }
     return read(CachedLists.self, from: file)
   }
 
   public func thread(_ sessionId: String, on hostId: String) -> CachedThread? {
     let file = threadFile(sessionId, on: hostId)
-    switch state.withLock({ $0.pending[file]?.content }) {
+    switch state.withLockUnchecked({ $0.pending[file]?.content }) {
     case .thread(let thread, let savedAt):
       if let cached = trimmed(thread, savedAt: savedAt, file: file) { return cached }
     case .latest(let latest, let savedAt) where Thread.isMainThread:
@@ -225,7 +225,7 @@ public final class DeviceCache: Sendable {
   }
 
   private func put(_ content: Content, at file: URL, for hostId: String) {
-    let schedule = state.withLock { state in
+    let schedule = state.withLockUnchecked { state in
       state.pending[file] = Pending(
         hostId: hostId, generation: state.generations[hostId, default: 0], cleared: state.cleared, content: content)
       state.lastSave = .now()
@@ -249,7 +249,7 @@ public final class DeviceCache: Sendable {
     enum Next {
       case idle, wait(DispatchTime), write
     }
-    let next = state.withLock { state -> Next in
+    let next = state.withLockUnchecked { state -> Next in
       guard let first = state.firstSave else {
         state.scheduled = false
         return .idle
@@ -267,7 +267,7 @@ public final class DeviceCache: Sendable {
   /// Writes what is waiting, the threads saved by where they are kept read first on the main actor;
   /// `then` goes on to what is saved after.
   private func writeLatest(then next: Bool) {
-    guard state.withLock({ $0.pending.values.contains { $0.content.isLatest } }) else {
+    guard state.withLockUnchecked({ $0.pending.values.contains { $0.content.isLatest } }) else {
       write(then: next)
       return
     }
@@ -281,10 +281,10 @@ public final class DeviceCache: Sendable {
   /// let it go, so the save still writes it as it is now.
   @MainActor public func settle(threadOf sessionId: String, on hostId: String) {
     let file = threadFile(sessionId, on: hostId)
-    guard case .latest(let latest, let savedAt)? = state.withLock({ $0.pending[file]?.content }),
+    guard case .latest(let latest, let savedAt)? = state.withLockUnchecked({ $0.pending[file]?.content }),
       let thread = latest()
     else { return }
-    state.withLock { state in
+    state.withLockUnchecked { state in
       // Unless removed or saved again meanwhile.
       guard state.pending[file]?.content.isLatest == true else { return }
       state.pending[file]?.content = .thread(thread, savedAt: savedAt)
@@ -293,7 +293,7 @@ public final class DeviceCache: Sendable {
 
   /// Reads each thread waiting to be read from where it is kept; one no longer there is not written.
   @MainActor private func readLatest() {
-    let waiting = state.withLock { $0.pending.filter { $0.value.content.isLatest } }
+    let waiting = state.withLockUnchecked { $0.pending.filter { $0.value.content.isLatest } }
     // Outside the lock, since `latest` reads the session's model.
     let read = waiting.mapValues { item -> Pending? in
       guard case .latest(let latest, let savedAt) = item.content, let thread = latest() else { return nil }
@@ -301,7 +301,7 @@ public final class DeviceCache: Sendable {
       next.content = .thread(thread, savedAt: savedAt)
       return next
     }
-    state.withLock { state in
+    state.withLockUnchecked { state in
       // Unless removed or saved as a thread meanwhile.
       for (file, item) in read where state.pending[file]?.content.isLatest == true { state.pending[file] = item }
     }
@@ -309,7 +309,7 @@ public final class DeviceCache: Sendable {
 
   /// Deletes all this device saved of the host, and what was still waiting to be written.
   public func remove(_ hostId: String) {
-    state.withLock { state in
+    state.withLockUnchecked { state in
       state.generations[hostId, default: 0] += 1
       state.pending = state.pending.filter { $0.value.hostId != hostId }
     }
@@ -328,7 +328,7 @@ public final class DeviceCache: Sendable {
   /// Deletes all this device saved of every host, and what was still waiting to be written, as when
   /// the user clears it; each host's lists and threads are saved again as they change.
   public func removeAll() {
-    state.withLock { state in
+    state.withLockUnchecked { state in
       state.cleared += 1
       state.pending = [:]
     }
@@ -360,7 +360,7 @@ public final class DeviceCache: Sendable {
   }
 
   private func write(then next: Bool) {
-    let work = state.withLock { state in
+    let work = state.withLockUnchecked { state in
       // A thread saved after the main actor read the others is read on the next pass.
       let work = state.pending.filter { !$0.value.content.isLatest }
       state.pending = state.pending.filter { $0.value.content.isLatest }
@@ -374,7 +374,7 @@ public final class DeviceCache: Sendable {
         try write(item.content, to: file)
       } catch {
         Logger.cache.error("Could not write \(file.lastPathComponent): \(error.localizedDescription)")
-        state.withLock { state in
+        state.withLockUnchecked { state in
           // Kept for the next write unless a newer save replaced it or the host was removed since.
           guard state.pending[file] == nil, state.generations[item.hostId, default: 0] == item.generation,
             state.cleared == item.cleared
@@ -408,7 +408,7 @@ public final class DeviceCache: Sendable {
     try root.setResourceValues(values)
     // Unless open, so a write in the background after the phone locks still lands.
     try data.write(to: file, options: [.atomic, .completeFileProtectionUnlessOpen])
-    state.withLock { $0.bytesWritten += data.count }
+    state.withLockUnchecked { $0.bytesWritten += data.count }
     guard case .thread = content else { return }
     try? fileManager.setAttributes([.modificationDate: content.savedAt], ofItemAtPath: file.path)
     evictThreads(in: file.deletingLastPathComponent())
@@ -418,7 +418,7 @@ public final class DeviceCache: Sendable {
   /// entry measured when `file` was trimmed before is not encoded again while its version holds.
   private func trimmed(_ thread: ThreadState, savedAt: Date, file: URL) -> CachedThread? {
     let encoder = JSONEncoder()
-    let known = state.withLock { $0.sizes[file] } ?? [:]
+    let known = state.withLockUnchecked { $0.sizes[file] } ?? [:]
     var measured: [String: (version: Int, size: Int)] = [:]
     var entries: [JSONObject] = []
     var bytes = 0
@@ -441,7 +441,7 @@ public final class DeviceCache: Sendable {
       bytes += size
       entries.append(entry)
     }
-    state.withLock { state in
+    state.withLockUnchecked { state in
       state.sizes[file] = measured
       state.sized.removeAll { $0 == file }
       state.sized.append(file)

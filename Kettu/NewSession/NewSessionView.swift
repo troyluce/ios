@@ -378,7 +378,7 @@ struct NewSessionView: View {
       .padding(.bottom, 28)
     }
     .scrollDismissesKeyboard(.immediately)
-    .onScrollPhaseChange { oldPhase, phase in
+    .kettuOnScrollPhaseChange { oldPhase, phase in
       if oldPhase != .interacting && phase == .interacting {
         keyboard.dismissKeyboard()
       }

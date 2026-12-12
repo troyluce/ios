@@ -1,7 +1,7 @@
 #if DEBUG
   import Foundation
   import KettuKit
-  import Synchronization
+  import os
 
   /// One computer on fixtures for Artifacts, for what a test host cannot make: pages published
   /// with an access code and visitors, a canvas an agent is drawing on, a page asking to read files,
@@ -179,8 +179,8 @@
       private let base: [String: JSONValue]
       private let items: [Item]
       private let now: Double
-      private let shares: Mutex<[String: (access: ShareAccess, code: String?)]>
-      private let asked = Mutex(false)
+      private let shares: OSAllocatedUnfairLock<[String: (access: ShareAccess, code: String?)]>
+      private let asked = OSAllocatedUnfairLock(uncheckedState: false)
       private let stream: AsyncStream<ChannelMessage>
       private let events: AsyncStream<ChannelMessage>.Continuation
 
@@ -190,7 +190,7 @@
         self.now = now
         var shares: [String: (access: ShareAccess, code: String?)] = [:]
         for item in items { if let share = item.share { shares[item.id] = share } }
-        self.shares = Mutex(shares)
+        self.shares = OSAllocatedUnfairLock(uncheckedState: shares)
         (stream, events) = AsyncStream.makeStream(of: ChannelMessage.self)
         events.yield(.state(.connected))
       }
@@ -231,7 +231,7 @@
         case "artifacts.openFrame": return ["path": "/frames/gallery"]
         case "artifacts.frameRuntime":
           // The page's first request waits on the user's answer, as the computer asks it.
-          let first = asked.withLock { asked in
+          let first = asked.withLockUnchecked { asked in
             defer { asked = true }
             return !asked
           }
@@ -252,20 +252,20 @@
         case "sharing.setAccess":
           let id = params["id"]?.stringValue ?? ""
           let access = ShareAccess(rawValue: params["access"]?.stringValue ?? "") ?? .private
-          shares.withLock { $0[id] = (access, access == .code ? "7KQ2" : nil) }
+          shares.withLockUnchecked { $0[id] = (access, access == .code ? "7KQ2" : nil) }
           return ["status": status()]
         case "sharing.newCode":
           let id = params["id"]?.stringValue ?? ""
-          shares.withLock { $0[id]?.code = "R8DW" }
+          shares.withLockUnchecked { $0[id]?.code = "R8DW" }
           return ["status": status()]
         case "sharing.publish":
           let id = params["id"]?.stringValue ?? ""
           let access = ShareAccess(rawValue: params["access"]?.stringValue ?? "") ?? .private
-          shares.withLock { $0[id] = (access, access == .code ? "7KQ2" : nil) }
+          shares.withLockUnchecked { $0[id] = (access, access == .code ? "7KQ2" : nil) }
           return ["status": status()]
         case "sharing.unpublish":
           let id = params["id"]?.stringValue ?? ""
-          shares.withLock { $0[id] = nil }
+          shares.withLockUnchecked { $0[id] = nil }
           return ["status": status()]
         case "sharing.openLink": return ["url": "https://example.com"]
         case "artifacts.unwatch", "artifacts.closeFrame", "artifacts.consent", "artifacts.rename",
@@ -315,7 +315,7 @@
       }
 
       private func status() -> JSONValue {
-        let shares = shares.withLock { $0 }
+        let shares = shares.withLockUnchecked { $0 }
         let published: [JSONValue] = items.compactMap { item in
           guard let share = shares[item.id] else { return nil }
           let slugs = ["art_report": "k7m2p9xq4t", "art_palette": "p3v8d2kq6m", "art_release": "r5t1w9zc4h"]

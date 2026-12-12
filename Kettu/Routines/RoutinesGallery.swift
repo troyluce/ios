@@ -1,7 +1,7 @@
 #if DEBUG
   import Foundation
   import KettuKit
-  import Synchronization
+  import os
 
   /// Three computers on fixtures for Routines, for what a test host cannot make: a run waiting on a
   /// command, one at work, routines paused near and at a plan limit, a failure nobody saw, a queued
@@ -254,13 +254,13 @@
     /// and changes merged into the routine they change.
     final class Channel: HostChannel {
       private let base: [String: JSONValue]
-      private let fixtures: Mutex<Fixtures>
+      private let fixtures: OSAllocatedUnfairLock<Fixtures>
       private let stream: AsyncStream<ChannelMessage>
       private let events: AsyncStream<ChannelMessage>.Continuation
 
       init(base: [String: JSONValue], fixtures: Fixtures, offline: Bool) {
         self.base = base
-        self.fixtures = Mutex(fixtures)
+        self.fixtures = OSAllocatedUnfairLock(uncheckedState: fixtures)
         let (stream, events) = AsyncStream.makeStream(of: ChannelMessage.self)
         self.stream = stream
         self.events = events
@@ -274,12 +274,12 @@
         case "routines.list":
           // After the sessions list, which says the computer reports run state, as on a real host.
           try? await Task.sleep(for: .milliseconds(500))
-          return ["routines": .array(fixtures.withLock { $0.routines }), "problem": nil]
-        case "routines.runs": return fixtures.withLock { $0.runs[routineId] } ?? ["runs": [], "older": nil]
+          return ["routines": .array(fixtures.withLockUnchecked { $0.routines }), "problem": nil]
+        case "routines.runs": return fixtures.withLockUnchecked { $0.runs[routineId] } ?? ["runs": [], "older": nil]
         case "routines.markSeen", "routines.cancelRun": return .null
         case "routines.update":
           guard case .object(let changes)? = params["changes"] else { return .null }
-          let changed = fixtures.withLock { fixtures -> JSONValue in
+          let changed = fixtures.withLockUnchecked { fixtures -> JSONValue in
             guard let index = fixtures.routines.firstIndex(where: { $0["id"]?.stringValue == routineId }),
               case .object(var routine) = fixtures.routines[index]
             else { return .null }
@@ -291,8 +291,8 @@
           events.yield(.event(["type": "routine.changed", "routine": changed]))
           return changed
         case "sessions.requests":
-          return fixtures.withLock { $0.requests[sessionId] } ?? ["entries": [], "askedAt": [:], "suggestions": []]
-        case "sessions.list": return .array(fixtures.withLock { $0.sessions })
+          return fixtures.withLockUnchecked { $0.requests[sessionId] } ?? ["entries": [], "askedAt": [:], "suggestions": []]
+        case "sessions.list": return .array(fixtures.withLockUnchecked { $0.sessions })
         case "tasks.list", "artifacts.list": return []
         case "agents.options": return Self.options
         default:

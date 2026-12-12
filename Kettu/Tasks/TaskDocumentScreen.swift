@@ -52,7 +52,7 @@ struct TaskDocumentScreen: View {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
-    .toolbarVisibility(.hidden, for: .tabBar)
+    .kettuToolbarVisibility(.hidden, for: .tabBar)
     .task { await model.start() }
     .task(id: round?.document) {
       guard let document = round?.document else { return }

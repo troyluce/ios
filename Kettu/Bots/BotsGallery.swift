@@ -1,7 +1,7 @@
 #if DEBUG
   import Foundation
   import KettuKit
-  import Synchronization
+  import os
 
   /// Bots 全流程调试夹具：支持 `-KettuGallery bots`（有待审批、运行中、多渠道、工作域文件）与
   /// `-KettuGallery bots-empty`（0 Bot 首次引导空态），仅编入 Debug 构建。
@@ -26,7 +26,7 @@
 
   private final class BotsGalleryChannel: HostChannel {
     private let base: [String: JSONValue]
-    private let state: Mutex<State>
+    private let state: OSAllocatedUnfairLock<State>
     private let stream: AsyncStream<ChannelMessage>
     private let events: AsyncStream<ChannelMessage>.Continuation
 
@@ -42,7 +42,7 @@
 
     init(base: [String: JSONValue], now: Double, empty: Bool) {
       self.base = base
-      self.state = Mutex(Self.makeState(now: now, empty: empty))
+      self.state = OSAllocatedUnfairLock(uncheckedState: Self.makeState(now: now, empty: empty))
       let (stream, events) = AsyncStream.makeStream(of: ChannelMessage.self)
       self.stream = stream
       self.events = events
@@ -58,22 +58,22 @@
 
       switch method {
       case "bots.list":
-        return state.withLock { s in
+        return state.withLockUnchecked { s in
           ["bots": .array(s.bots), "requests": .array(s.requests), "channels": .array(s.channels)]
         }
 
       case "bots.channelsList":
-        return .array(state.withLock { $0.channels })
+        return .array(state.withLockUnchecked { $0.channels })
 
       case "bots.listTargets":
-        return ["targets": .array(state.withLock { $0.targets })]
+        return ["targets": .array(state.withLockUnchecked { $0.targets })]
 
       case "bots.readAvatar":
         return .null
 
       case "bots.setPaused":
         let paused = params["paused"]?.boolValue ?? false
-        return state.withLock { s in
+        return state.withLockUnchecked { s in
           guard let i = s.bots.firstIndex(where: { $0["id"]?.stringValue == botId }),
             case .object(var obj) = s.bots[i]
           else { return .null }
@@ -85,7 +85,7 @@
 
       case "bots.update":
         guard case .object(let changes)? = params["changes"] else { return .null }
-        return state.withLock { s in
+        return state.withLockUnchecked { s in
           guard let i = s.bots.firstIndex(where: { $0["id"]?.stringValue == botId }),
             case .object(var obj) = s.bots[i]
           else { return .null }
@@ -124,7 +124,7 @@
           "memoryCount": 0,
           "lastActivityAt": .double(now),
         ]
-        state.withLock { $0.bots.append(created) }
+        state.withLockUnchecked { $0.bots.append(created) }
         return created
 
       case "bots.workspaceList":
@@ -192,7 +192,7 @@
 
       case "bots.channelConfigure":
         guard case .object(let patch)? = params["config"] else { return .null }
-        return state.withLock { s in
+        return state.withLockUnchecked { s in
           guard let i = s.channels.firstIndex(where: { $0["channelKey"]?.stringValue == channelKey }),
             case .object(var ch) = s.channels[i],
             case .object(var cfg)? = ch["config"]
@@ -222,11 +222,11 @@
         let projectPath = params["projectPath"]?.stringValue ?? "/Users/me/Dev/habit-tracker"
         let title = params["title"]?.stringValue ?? "Dispatched task"
         let prompt = params["prompt"]?.stringValue ?? ""
-        let isRemoteOffline = state.withLock { s in
+        let isRemoteOffline = state.withLockUnchecked { s in
           guard let targetHostId else { return false }
           return s.targets.first(where: { $0["hostId"]?.stringValue == targetHostId })?["online"]?.boolValue == false
         }
-        let targetName = state.withLock { s in
+        let targetName = state.withLockUnchecked { s in
           if let targetHostId {
             return s.targets.first(where: { $0["hostId"]?.stringValue == targetHostId })?["name"]?.stringValue
               ?? targetHostId
@@ -264,12 +264,12 @@
           "endedAt": .null,
           "archivedAt": .null,
         ]
-        state.withLock { $0.requests.insert(req, at: 0) }
+        state.withLockUnchecked { $0.requests.insert(req, at: 0) }
         return req
 
       case "bots.detachSession":
         let now = Date.now.timeIntervalSince1970 * 1000
-        state.withLock { s in
+        state.withLockUnchecked { s in
           for idx in s.requests.indices where s.requests[idx]["sessionId"]?.stringValue == sessionId {
             if case .object(var obj) = s.requests[idx] {
               obj["archivedAt"] = .double(now)
@@ -280,10 +280,10 @@
         return ["ok": true]
 
       case "sessions.list":
-        return .array(state.withLock { $0.sessions })
+        return .array(state.withLockUnchecked { $0.sessions })
 
       case "sessions.requests":
-        return state.withLock { $0.permissionRequests[sessionId] } ?? [
+        return state.withLockUnchecked { $0.permissionRequests[sessionId] } ?? [
           "entries": [], "askedAt": [:], "suggestions": [],
         ]
 
@@ -309,7 +309,7 @@
         ]
 
       case "routines.list":
-        return ["routines": .array(state.withLock { $0.routines }), "problem": nil]
+        return ["routines": .array(state.withLockUnchecked { $0.routines }), "problem": nil]
 
       case "agents.list":
         return base["agents.list"] ?? [

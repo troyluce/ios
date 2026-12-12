@@ -27,6 +27,7 @@ extension EnvironmentValues {
   @Entry var formWideIcons = false
 }
 
+@available(iOS 18.0, *)
 extension ContainerValues {
   @Entry var formBare = false
   @Entry var formRowInsets: EdgeInsets?
@@ -40,7 +41,7 @@ struct FormFootnoteMark<Content: View>: View {
   @ViewBuilder var content: Content
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 4) { content }.containerValue(\.formFootnote, true)
+    VStack(alignment: .leading, spacing: 4) { content }.kettuFormFootnote()
   }
 }
 
@@ -105,28 +106,34 @@ extension View {
       .listRowBackground(Color.clear)
       .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
       .listRowSeparator(.hidden)
-      .containerValue(\.formBare, true)
+      .kettuFormBare()
   }
 
   /// A form row's own padding inside its card, in place of the density's.
   func formRowInsets(_ insets: EdgeInsets) -> some View {
-    containerValue(\.formRowInsets, insets)
+    kettuFormRowInsets(insets)
   }
 
   /// A form row's own ground inside its card, such as a tinted warning.
   func formRowFill(_ fill: Color) -> some View {
-    containerValue(\.formRowFill, fill)
+    kettuFormRowFill(fill)
   }
 }
 
 /// A `Form` as the kit's groups. Each section becomes its label, a card of its rows and its
 /// footnote, as rows of a plain list, so the cards take the kit's radius and ring.
 struct DeskFormStyle: FormStyle {
+  @ViewBuilder
   func makeBody(configuration: Configuration) -> some View {
-    DeskFormList(content: configuration.content)
+    if #available(iOS 18.0, *) {
+      DeskFormList(content: configuration.content)
+    } else {
+      Form { configuration.content }.formStyle(.grouped)
+    }
   }
 }
 
+@available(iOS 18.0, *)
 private struct DeskFormList<Content: View>: View {
   let content: Content
 
@@ -182,6 +189,7 @@ private struct FormFootnote<Content: View>: View {
 }
 
 /// A section's rows on one card; a bare row breaks the card around it.
+@available(iOS 18.0, *)
 private struct FormCard: View {
   let rows: SubviewsCollection
   @Environment(\.formDensity) private var density
@@ -215,6 +223,7 @@ private struct FormCard: View {
   }
 }
 
+@available(iOS 18.0, *)
 extension FormCard {
   fileprivate static func breaks(_ row: Subview) -> Bool {
     row.containerValues.formBare || row.containerValues.formFootnote

@@ -1,7 +1,7 @@
 #if DEBUG
   import Foundation
   import KettuKit
-  import Synchronization
+  import os
 
   /// One computer on fixtures for the session panel's states a test host cannot make: Claude Code's
   /// requests with their token make-up, a pull request with a failing check, background commands
@@ -287,8 +287,8 @@
     /// away from the phone takes; a batch of calls waits once, for its longest.
     let delay: (@Sendable (_ method: String, _ id: String) -> Duration?)?
     /// The calls answered so far, by method.
-    var answered: [String: Int] { calls.withLock { $0 } }
-    private let calls = Mutex<[String: Int]>([:])
+    var answered: [String: Int] { calls.withLockUnchecked { $0 } }
+    private let calls = OSAllocatedUnfairLock<[String: Int]>(uncheckedState: [:])
     private let stream: AsyncStream<ChannelMessage>
     private let events: AsyncStream<ChannelMessage>.Continuation
     private static let idKeys = ["taskId", "id", "deviceId", "sessionId"]
@@ -329,7 +329,7 @@
     }
 
     private func answer(_ method: String, _ params: JSONValue) async throws -> JSONValue {
-      calls.withLock { $0[method, default: 0] += 1 }
+      calls.withLockUnchecked { $0[method, default: 0] += 1 }
       if method == "devices.watch", let seed, let deviceId = params["deviceId"]?.stringValue {
         events.yield(
           .event([

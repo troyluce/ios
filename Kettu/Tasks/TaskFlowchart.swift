@@ -17,7 +17,7 @@ struct TaskFlowchart<Accessory: View>: View {
   @ViewBuilder var accessory: Accessory
   @State private var zoom: CGFloat = 1
   @State private var pinchFrom: CGFloat?
-  @State private var position = ScrollPosition(edge: .top)
+  @State private var position = KettuScrollPosition(edge: .top)
   /// 非观察矩形盒子：仅在捏合/按钮缩放计算锚点时读取，彻底消除滚动每帧写入 `@State` 驱动无效状态更新。
   @State private var visibleBox = RectBox()
   @State private var viewport: CGSize = .zero
@@ -35,12 +35,12 @@ struct TaskFlowchart<Accessory: View>: View {
         .frame(width: layout.width * zoom, height: layout.height * zoom, alignment: .topLeading)
         .frame(minWidth: viewport.width, alignment: .leading)
     }
-    .scrollPosition($position)
+    .kettuScrollPosition($position)
     .scrollIndicators(.hidden)
     // The column starts just under the view switch, as the canvas sits under it.
     .contentMargins(.top, -20, for: .scrollContent)
     .contentMargins(.bottom, Self.bottom, for: .scrollContent)
-    .onScrollGeometryChange(for: CGRect.self) {
+    .kettuOnScrollGeometryChange(for: CGRect.self) {
       $0.visibleRect
     } action: { _, rect in
       if GeometrySafety.isValidRect(rect) { visibleBox.rect = rect }

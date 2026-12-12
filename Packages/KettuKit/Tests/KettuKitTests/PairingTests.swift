@@ -1,5 +1,5 @@
 import Foundation
-import Synchronization
+import os
 import Testing
 
 @testable import KettuKit
@@ -366,14 +366,14 @@ private struct PairingSetup {
 }
 
 private final class Flag: Sendable {
-  private let value = Mutex(0)
-  private let codes = Mutex<[String]>([])
+  private let value = OSAllocatedUnfairLock(uncheckedState: 0)
+  private let codes = OSAllocatedUnfairLock<[String]>(uncheckedState: [])
   func raise(_ code: String = "") {
-    value.withLock { $0 += 1 }
-    if !code.isEmpty { codes.withLock { $0.append(code) } }
+    value.withLockUnchecked { $0 += 1 }
+    if !code.isEmpty { codes.withLockUnchecked { $0.append(code) } }
   }
-  var count: Int { value.withLock { $0 } }
-  var lastCode: String? { codes.withLock { $0.last } }
+  var count: Int { value.withLockUnchecked { $0 } }
+  var lastCode: String? { codes.withLockUnchecked { $0.last } }
 }
 
 @Suite struct Pairings {

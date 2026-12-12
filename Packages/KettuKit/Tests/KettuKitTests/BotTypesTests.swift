@@ -1,5 +1,5 @@
 import Foundation
-import Synchronization
+import os
 import Testing
 
 @testable import KettuKit
@@ -755,7 +755,7 @@ import Testing
     #expect(BotAvatarPreset.owl.legacyRawValue == "owl")
     #expect(BotAvatarPreset.turtle.legacyRawValue == "scribe")
 
-    let sent = Mutex<[String]>([])
+    let sent = OSAllocatedUnfairLock<[String]>(uncheckedState: [])
     let minimalBot: JSONValue = [
       "id": "bot-1",
       "name": "Fox",
@@ -783,7 +783,7 @@ import Testing
           params["changes"]?["avatar"]?["preset"]?.stringValue
         }
       if let preset {
-        sent.withLock { $0.append(preset) }
+        sent.withLockUnchecked { $0.append(preset) }
         if preset == "fox" || preset == "turtle" {
           throw HostRequestError(code: "invalid_params", message: "Unknown avatar preset: \(preset)")
         }
@@ -799,7 +799,7 @@ import Testing
     _ = try await client.createBot(draft)
     _ = try await client.updateBot("bot-1", changes: BotChanges(avatar: .preset(preset: .turtle, palette: .sage)))
 
-    #expect(sent.withLock { $0 } == ["fox", "architect", "turtle", "scribe"])
+    #expect(sent.withLockUnchecked { $0 } == ["fox", "architect", "turtle", "scribe"])
   }
 
   // MARK: - BotLimits 可选限额与显式 null 编解码

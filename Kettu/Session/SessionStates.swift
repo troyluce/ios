@@ -302,9 +302,9 @@ private struct SetupOutputSheet: View {
         .padding(16)
       }
       // Short output sits at the top; longer output opens and follows at its end.
-      .defaultScrollAnchor(.top, for: .alignment)
-      .defaultScrollAnchor(.bottom, for: .initialOffset)
-      .defaultScrollAnchor(.bottom, for: .sizeChanges)
+      .kettuDefaultScrollAnchor(.top, role: .alignment)
+      .kettuDefaultScrollAnchor(.bottom, role: .initialOffset)
+      .kettuDefaultScrollAnchor(.bottom, role: .sizeChanges)
       .navigationTitle("Worktree setup output")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

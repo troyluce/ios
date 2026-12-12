@@ -75,7 +75,7 @@ struct NewSubSessionPage: View {
     }
     // 底部使用自管键盘垫高底栏，采用滚动即收起键盘并在拖拽开始时兜底释放焦点。
     .scrollDismissesKeyboard(.immediately)
-    .onScrollPhaseChange { oldPhase, phase in
+    .kettuOnScrollPhaseChange { oldPhase, phase in
       if oldPhase != .interacting && phase == .interacting {
         keyboard.dismissKeyboard()
       }
@@ -92,7 +92,7 @@ struct NewSubSessionPage: View {
     .kettuNavigationTitle(Text("New sub-session"), subtitle: parent.map { Text("of \($0.shownTitle) (parent)") })
     .navigationBarTitleDisplayMode(.inline)
     .measureMenuSafeTop($safeTop)
-    .toolbarVisibility(.hidden, for: .tabBar)
+    .kettuToolbarVisibility(.hidden, for: .tabBar)
     .alert(
       "Couldn't start the session", isPresented: Binding(get: { failure != nil }, set: { _ in failure = nil })
     ) {

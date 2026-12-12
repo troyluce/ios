@@ -1,23 +1,23 @@
 import Foundation
-import Synchronization
+import os
 import Testing
 
 @testable import KettuKit
 
 private final class StubHostChannel: HostChannel {
   private let handler: @Sendable (String, JSONValue) throws -> JSONValue
-  private let recorded = Mutex<[(String, JSONValue)]>([])
+  private let recorded = OSAllocatedUnfairLock<[(String, JSONValue)]>(uncheckedState: [])
 
   init(_ handler: @escaping @Sendable (String, JSONValue) throws -> JSONValue) {
     self.handler = handler
   }
 
   var requests: [(method: String, params: JSONValue)] {
-    recorded.withLock { $0.map { ($0.0, $0.1) } }
+    recorded.withLockUnchecked { $0.map { ($0.0, $0.1) } }
   }
 
   func request(_ method: String, _ params: JSONValue) async throws -> JSONValue {
-    recorded.withLock { $0.append((method, params)) }
+    recorded.withLockUnchecked { $0.append((method, params)) }
     return try handler(method, params)
   }
 

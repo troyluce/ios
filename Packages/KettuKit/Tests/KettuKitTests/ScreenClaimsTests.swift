@@ -1,5 +1,5 @@
 import Foundation
-import Synchronization
+import os
 import Testing
 
 @testable import KettuKit
@@ -167,21 +167,21 @@ private final class ScreenTestChannel: HostChannel, Sendable {
     var openGate: CheckedContinuation<Void, Never>?
   }
 
-  private let state = Mutex(State())
+  private let state = OSAllocatedUnfairLock(uncheckedState: State())
 
-  var requests: [(method: String, params: JSONValue)] { state.withLock { $0.requests } }
+  var requests: [(method: String, params: JSONValue)] { state.withLockUnchecked { $0.requests } }
 
   func setError(_ error: HostRequestError?, for method: String) {
-    state.withLock { $0.errors[method] = error }
+    state.withLockUnchecked { $0.errors[method] = error }
   }
 
   func holdNextOpen() {
-    state.withLock { $0.holdNextOpen = true }
+    state.withLockUnchecked { $0.holdNextOpen = true }
   }
 
   func waitUntilOpenEntered() async {
     await withCheckedContinuation { continuation in
-      let alreadyHeld = state.withLock { state -> Bool in
+      let alreadyHeld = state.withLockUnchecked { state -> Bool in
         if state.openGate != nil { return true }
         state.openEntered = continuation
         return false
@@ -191,7 +191,7 @@ private final class ScreenTestChannel: HostChannel, Sendable {
   }
 
   func releaseHeldOpen() {
-    let gate = state.withLock { state -> CheckedContinuation<Void, Never>? in
+    let gate = state.withLockUnchecked { state -> CheckedContinuation<Void, Never>? in
       defer { state.openGate = nil }
       return state.openGate
     }
@@ -199,7 +199,7 @@ private final class ScreenTestChannel: HostChannel, Sendable {
   }
 
   func request(_ method: String, _ params: JSONValue) async throws -> JSONValue {
-    let (error, shouldHold) = state.withLock { state -> (HostRequestError?, Bool) in
+    let (error, shouldHold) = state.withLockUnchecked { state -> (HostRequestError?, Bool) in
       state.requests.append((method, params))
       let hold = method == "sessions.open" && state.holdNextOpen
       if hold { state.holdNextOpen = false }
@@ -207,7 +207,7 @@ private final class ScreenTestChannel: HostChannel, Sendable {
     }
     if shouldHold {
       await withCheckedContinuation { continuation in
-        let entered = state.withLock { state -> CheckedContinuation<Void, Never>? in
+        let entered = state.withLockUnchecked { state -> CheckedContinuation<Void, Never>? in
           state.openGate = continuation
           defer { state.openEntered = nil }
           return state.openEntered

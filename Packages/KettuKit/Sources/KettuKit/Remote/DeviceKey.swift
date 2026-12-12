@@ -1,6 +1,6 @@
 import Foundation
 import Security
-import Synchronization
+import os
 
 /// Where a secret of the device is kept.
 public protocol SecretStore: Sendable {
@@ -20,10 +20,10 @@ public struct KeychainError: Error, Hashable, Sendable {
 /// Generic passwords in the Keychain, readable only on this device and only after it was first
 /// unlocked, so they never leave it in a backup.
 public struct KeychainStore: SecretStore {
-  private static let discoveredGroups = Mutex<[String: String]>([:])
+  private static let discoveredGroups = OSAllocatedUnfairLock<[String: String]>(uncheckedState: [:])
   /// Serializes one-time shared access-group discovery so concurrent extension renders never
   /// race on the transient Keychain probe item.
-  private static let discoveryLock = Mutex<Void>(())
+  private static let discoveryLock = OSAllocatedUnfairLock<Void>(uncheckedState: ())
 
   public var service: String
   /// Explicit Keychain access group override (for example `<TeamID>.sh.kettu.ios`), when known.
@@ -64,15 +64,15 @@ public struct KeychainStore: SecretStore {
   private func resolvedAccessGroup(account: String) -> String? {
     if let accessGroup { return accessGroup }
     guard let suffix = sharedAccessGroupSuffix else { return nil }
-    if let cached = Self.discoveredGroups.withLock({ $0[suffix] }) {
+    if let cached = Self.discoveredGroups.withLockUnchecked({ $0[suffix] }) {
       return cached
     }
-    return Self.discoveryLock.withLock { _ in
-      if let cached = Self.discoveredGroups.withLock({ $0[suffix] }) {
+    return Self.discoveryLock.withLockUnchecked { _ in
+      if let cached = Self.discoveredGroups.withLockUnchecked({ $0[suffix] }) {
         return cached
       }
       guard let discovered = discoverSharedAccessGroup(account: account, suffix: suffix) else { return nil }
-      Self.discoveredGroups.withLock { $0[suffix] = discovered }
+      Self.discoveredGroups.withLockUnchecked { $0[suffix] = discovered }
       return discovered
     }
   }
@@ -271,7 +271,7 @@ public final class DeviceKeyStore: Sendable {
   private static let account = "device-key"
 
   private let store: any SecretStore
-  private let cached = Mutex<NoiseKeyPair?>(nil)
+  private let cached = OSAllocatedUnfairLock<NoiseKeyPair?>(uncheckedState: nil)
 
   public init(
     store: any SecretStore = KeychainStore(service: "sh.kettu.ios", sharedAccessGroupSuffix: "sh.kettu.ios")
@@ -288,7 +288,7 @@ public final class DeviceKeyStore: Sendable {
   }
 
   public func key() throws -> NoiseKeyPair {
-    try cached.withLock { cached in
+    try cached.withLockUnchecked { cached in
       if let cached { return cached }
       let raw = try store.read(account: Self.account) ?? store.add(NoiseKeyPair().rawPrivateKey, account: Self.account)
       if let keychain = store as? KeychainStore {
@@ -302,7 +302,7 @@ public final class DeviceKeyStore: Sendable {
 
   /// The key once the app made it, for an extension, which never makes one; nil before that.
   public func existingKey() throws -> NoiseKeyPair? {
-    try cached.withLock { cached in
+    try cached.withLockUnchecked { cached in
       if let cached { return cached }
       guard let raw = try store.read(account: Self.account) else { return nil }
       let key = try NoiseKeyPair(rawPrivateKey: raw)

@@ -319,7 +319,7 @@ struct SessionPanelPage: View {
         }
       }
     }
-    .toolbarVisibility(.hidden, for: .tabBar)
+    .kettuToolbarVisibility(.hidden, for: .tabBar)
   }
 }
 

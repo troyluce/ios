@@ -68,8 +68,8 @@ struct TaskScreen: View {
       }
     }
     .background(Palette.app)
-    .toolbarVisibility(.hidden, for: .tabBar)
-    .toolbarVisibility(.visible, for: .navigationBar)
+    .kettuToolbarVisibility(.hidden, for: .tabBar)
+    .kettuToolbarVisibility(.visible, for: .navigationBar)
     .toolbar {
       if let summary = model.summary {
         ToolbarItem(placement: .principal) { titleButton(summary) }

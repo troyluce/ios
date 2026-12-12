@@ -425,9 +425,9 @@ struct BackgroundTaskPage: View {
       }
       .padding(.bottom, 96)
     }
-    .defaultScrollAnchor(.top, for: .alignment)
-    .defaultScrollAnchor(live ? .bottom : .top, for: .initialOffset)
-    .defaultScrollAnchor(live ? .bottom : nil, for: .sizeChanges)
+    .kettuDefaultScrollAnchor(.top, role: .alignment)
+    .kettuDefaultScrollAnchor(live ? .bottom : .top, role: .initialOffset)
+    .kettuDefaultScrollAnchor(live ? .bottom : nil, role: .sizeChanges)
     .overlay(alignment: .bottom) {
       HStack(spacing: 8) {
         Button {

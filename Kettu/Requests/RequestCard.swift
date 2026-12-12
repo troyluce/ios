@@ -623,7 +623,7 @@ struct RequestRows<Content: View>: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      Group(subviews: content) { rows in
+      KettuSubviews(subviews: content) { rows in
         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
           row
             .frame(minHeight: 40)

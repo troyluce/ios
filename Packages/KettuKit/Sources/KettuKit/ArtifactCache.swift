@@ -1,6 +1,6 @@
 import CryptoKit
 import Foundation
-import Synchronization
+import os
 import os
 
 /// Per-host cache and in-flight request coalescer for artifact lists, version metadata, and
@@ -212,7 +212,7 @@ public final class ArtifactCache: Sendable {
   public let limits: Limits
   public let diskFolder: URL?
   private let now: @Sendable () -> Date
-  private let state: Mutex<State>
+  private let state: OSAllocatedUnfairLock<State>
   private let diskQueue = DispatchQueue(label: "sh.kettu.artifact-cache", qos: .utility)
 
   public init(
@@ -223,7 +223,7 @@ public final class ArtifactCache: Sendable {
     self.limits = limits
     self.diskFolder = diskFolder
     self.now = now
-    state = Mutex(State(limits: limits))
+    state = OSAllocatedUnfairLock(uncheckedState: State(limits: limits))
   }
 
   // MARK: Lists
@@ -239,7 +239,7 @@ public final class ArtifactCache: Sendable {
     let currentTime = now()
     let freshness = limits.listFreshness
 
-    let key: ListFlightKey = state.withLock { state in
+    let key: ListFlightKey = state.withLockUnchecked { state in
       if forceRefresh {
         if deleted {
           state.deletedList = nil
@@ -279,7 +279,7 @@ public final class ArtifactCache: Sendable {
   /// Marks both live and deleted artifact lists stale so the next read fetches from the host.
   /// In-flight requests from an earlier generation will not overwrite the fresh cache.
   public func invalidateLists() {
-    state.withLock { state in
+    state.withLockUnchecked { state in
       state.liveList = nil
       state.deletedList = nil
       state.liveGeneration &+= 1
@@ -289,7 +289,7 @@ public final class ArtifactCache: Sendable {
 
   /// Drops cached `ArtifactContent` metadata for `id` (e.g. after rename) and invalidates lists.
   public func invalidateContent(id: String) {
-    state.withLock { state in
+    state.withLockUnchecked { state in
       state.contentGeneration[id, default: 0] &+= 1
       state.contentCache.remove { $0.id == id }
       state.liveList = nil
@@ -304,7 +304,7 @@ public final class ArtifactCache: Sendable {
   /// Stores an already-fetched `ArtifactContent` under its immutable version key.
   public func remember(_ content: ArtifactContent, for id: String) {
     let cost = Self.estimatedBytes(content)
-    state.withLock { state in
+    state.withLockUnchecked { state in
       state.contentCache.set(ContentKey(id: id, version: content.version), value: content, bytes: cost)
     }
   }
@@ -318,7 +318,7 @@ public final class ArtifactCache: Sendable {
     fetch: @escaping @Sendable () async throws -> ArtifactContent
   ) async throws -> ArtifactContent {
     if Task.isCancelled { throw CancellationError() }
-    let startContentGen = state.withLock { $0.contentGeneration[id, default: 0] }
+    let startContentGen = state.withLockUnchecked { $0.contentGeneration[id, default: 0] }
 
     if let version {
       let key = ContentKey(id: id, version: version)
@@ -335,7 +335,7 @@ public final class ArtifactCache: Sendable {
       )
     }
 
-    let listGen = state.withLock { $0.liveGeneration }
+    let listGen = state.withLockUnchecked { $0.liveGeneration }
     let key = LatestContentKey(id: id, generation: listGen)
     return try await coalesced(
       slot: Self.latestContentSlot,
@@ -362,7 +362,7 @@ public final class ArtifactCache: Sendable {
   ) async throws -> Data {
     if Task.isCancelled { throw CancellationError() }
     let key = FileKey(id: id, version: version, path: path)
-    let startDiskGen = state.withLock { $0.diskGeneration }
+    let startDiskGen = state.withLockUnchecked { $0.diskGeneration }
 
     return try await coalesced(
       slot: Self.fileSlot,
@@ -395,7 +395,7 @@ public final class ArtifactCache: Sendable {
 
   /// Drops all in-memory caches (e.g. on a system memory warning) while keeping disk files intact.
   public func clearMemory() {
-    state.withLock { state in
+    state.withLockUnchecked { state in
       state.fileCache.removeAll()
       state.contentCache.removeAll()
       state.liveList = nil
@@ -424,9 +424,9 @@ public final class ArtifactCache: Sendable {
     diskQueue.sync {}
   }
 
-  var memoryFileBytes: Int { state.withLock { $0.fileCache.totalBytes } }
-  var memoryFileCount: Int { state.withLock { $0.fileCache.count } }
-  var memoryContentCount: Int { state.withLock { $0.contentCache.count } }
+  var memoryFileBytes: Int { state.withLockUnchecked { $0.fileCache.totalBytes } }
+  var memoryFileCount: Int { state.withLockUnchecked { $0.fileCache.count } }
+  var memoryContentCount: Int { state.withLockUnchecked { $0.contentCache.count } }
 
   // MARK: Coalescing engine
 
@@ -464,7 +464,7 @@ public final class ArtifactCache: Sendable {
     store: (@Sendable (inout State, Value) -> Void)?
   ) async throws -> Value {
     let waiterId = UUID()
-    let outcome: JoinOutcome<Value> = state.withLock { state in
+    let outcome: JoinOutcome<Value> = state.withLockUnchecked { state in
       if let hit = cached(&state) {
         return .hit(hit)
       }
@@ -496,7 +496,7 @@ public final class ArtifactCache: Sendable {
         } catch {
           result = .failure(error)
         }
-        let waiters: [CheckedContinuation<Value, any Error>] = self.state.withLock { state in
+        let waiters: [CheckedContinuation<Value, any Error>] = self.state.withLockUnchecked { state in
           flight.result = result
           if slot.get(&state, key) === flight {
             slot.set(&state, key, nil)
@@ -513,7 +513,7 @@ public final class ArtifactCache: Sendable {
           continuation.resume(with: result)
         }
       }
-      let cancelNow = state.withLock { _ -> Bool in
+      let cancelNow = state.withLockUnchecked { _ -> Bool in
         flight.task = task
         return flight.result == nil && flight.active.isEmpty
       }
@@ -522,7 +522,7 @@ public final class ArtifactCache: Sendable {
 
     return try await withTaskCancellationHandler {
       try await withCheckedThrowingContinuation { continuation in
-        let immediate: Result<Value, any Error>? = self.state.withLock { _ in
+        let immediate: Result<Value, any Error>? = self.state.withLockUnchecked { _ in
           guard flight.active.contains(waiterId) else {
             return .failure(CancellationError())
           }
@@ -539,7 +539,7 @@ public final class ArtifactCache: Sendable {
       }
     } onCancel: {
       let (continuation, taskToCancel): (CheckedContinuation<Value, any Error>?, Task<Void, Never>?) =
-        self.state.withLock { state in
+        self.state.withLockUnchecked { state in
           let wasActive = flight.active.remove(waiterId) != nil
           let pending = flight.continuations.removeValue(forKey: waiterId)
           if wasActive, flight.result == nil, flight.active.isEmpty {
@@ -558,7 +558,7 @@ public final class ArtifactCache: Sendable {
   // MARK: Disk persistence
 
   private func invalidateAllState() -> URL? {
-    state.withLock { state in
+    state.withLockUnchecked { state in
       state.diskGeneration &+= 1
       state.fileCache.removeAll()
       state.contentCache.removeAll()
@@ -580,7 +580,7 @@ public final class ArtifactCache: Sendable {
   private func touchDiskFile(_ file: URL, diskGeneration: UInt64) {
     let timestamp = now()
     diskQueue.async {
-      guard self.state.withLock({ $0.diskGeneration }) == diskGeneration else { return }
+      guard self.state.withLockUnchecked({ $0.diskGeneration }) == diskGeneration else { return }
       try? FileManager.default.setAttributes([.modificationDate: timestamp], ofItemAtPath: file.path)
     }
   }
@@ -592,7 +592,7 @@ public final class ArtifactCache: Sendable {
     let timestamp = now()
     let maxDiskBytes = limits.maxDiskFileBytes
     diskQueue.async {
-      guard self.state.withLock({ $0.diskGeneration }) == diskGeneration else { return }
+      guard self.state.withLockUnchecked({ $0.diskGeneration }) == diskGeneration else { return }
       let manager = FileManager.default
       do {
         try manager.createDirectory(at: folder, withIntermediateDirectories: true)

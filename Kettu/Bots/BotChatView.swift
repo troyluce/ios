@@ -745,7 +745,7 @@ struct BotChatView: View {
     }
     // 底部使用自管键盘垫高底栏，采用滚动即收起键盘并在拖拽开始时兜底释放焦点。
     .scrollDismissesKeyboard(.immediately)
-    .onScrollPhaseChange { oldPhase, phase in
+    .kettuOnScrollPhaseChange { oldPhase, phase in
       if oldPhase != .interacting && phase == .interacting {
         firstKeyboard.dismissKeyboard()
       }
@@ -754,7 +754,7 @@ struct BotChatView: View {
     .background(Palette.app)
     .navigationBarTitleDisplayMode(.inline)
     .measureMenuSafeTop($firstSafeTop)
-    .toolbarVisibility(.hidden, for: .tabBar)
+    .kettuToolbarVisibility(.hidden, for: .tabBar)
     .toolbar {
       ToolbarItem(placement: .principal) {
         BotNavTitleView(context: headerCtx)

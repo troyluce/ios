@@ -1,6 +1,6 @@
 import CryptoKit
 import Foundation
-import Synchronization
+import os
 import Testing
 
 @testable import KettuKit
@@ -33,7 +33,7 @@ final class FakeAccountService: Sendable {
     var patchStatus: Int = 200
   }
 
-  let state = Mutex(State())
+  let state = OSAllocatedUnfairLock(uncheckedState: State())
   let base = URL(string: "https://www.kettu.test")!
 
   var service: AccountService {
@@ -50,7 +50,7 @@ final class FakeAccountService: Sendable {
   func approve(_ url: URL) -> URL {
     let query = Self.query(url.query ?? "")
     let code = "code-\(UUID().uuidString)"
-    state.withLock { $0.codes[code] = (query["code_challenge"] ?? "", "account-a") }
+    state.withLockUnchecked { $0.codes[code] = (query["code_challenge"] ?? "", "account-a") }
     return URL(string: "\(AccountService.redirectURI)?code=\(code)&state=\(query["state"] ?? "")")!
   }
 
@@ -59,7 +59,7 @@ final class FakeAccountService: Sendable {
     let contentType = request.value(forHTTPHeaderField: "Content-Type") ?? ""
     let isForm = contentType.hasPrefix("application/x-www-form-urlencoded")
     let form = isForm ? Self.query(String(decoding: request.httpBody ?? Data(), as: UTF8.self)) : [:]
-    let (status, body) = state.withLock { state -> (Int, String) in
+    let (status, body) = state.withLockUnchecked { state -> (Int, String) in
       state.lastForm = form
       switch path {
       case "/api/oauth/token": return token(form, &state)
@@ -235,12 +235,12 @@ private struct AccountSetup {
   @Test func opensTheWebsitesSignInWithPKCEAndKeepsTheSignIn() async throws {
     let setup = AccountSetup()
     let account = setup.account()
-    let opened = Mutex<URL?>(nil)
+    let opened = OSAllocatedUnfairLock<URL?>(uncheckedState: nil)
     let status = await account.signIn { url in
-      opened.withLock { $0 = url }
+      opened.withLockUnchecked { $0 = url }
       return setup.service.approve(url)
     }
-    let url = try #require(opened.withLock { $0 })
+    let url = try #require(opened.withLockUnchecked { $0 })
     #expect(url.absoluteString.hasPrefix("https://www.kettu.test/signin/app/?"))
     let query = FakeAccountService.query(url.query ?? "")
     #expect(query["client_id"] == "kettu-ios")
@@ -287,7 +287,7 @@ private struct AccountSetup {
     #expect(other == .signedOut(reason: nil, failure: .service))
 
     // The plan filled up between the website's step and the exchange.
-    setup.service.state.withLock {
+    setup.service.state.withLockUnchecked {
       $0.exchangeError = (403, #"{"error":"device_limit","error_description":"The account's devices are full."}"#)
     }
     #expect(
@@ -311,7 +311,7 @@ private struct AccountSetup {
     }
     #expect(tokens.count == 1)
     #expect(tokens.first != first)
-    #expect(setup.service.state.withLock { $0.refreshes } == 2)
+    #expect(setup.service.state.withLockUnchecked { $0.refreshes } == 2)
     #expect(try stored().refreshToken != before)
     #expect(await account.status.account != nil)
   }
@@ -321,17 +321,17 @@ private struct AccountSetup {
     let account = await setup.signedIn()
     let first = try #require(await account.accessToken())
     #expect(await account.accessToken() == first)
-    #expect(setup.service.state.withLock { $0.refreshes } == 0)
+    #expect(setup.service.state.withLockUnchecked { $0.refreshes } == 0)
     let fresh = try #require(await account.accessToken(refused: first))
     #expect(fresh != first)
-    #expect(setup.service.state.withLock { $0.refreshes } == 1)
+    #expect(setup.service.state.withLockUnchecked { $0.refreshes } == 1)
   }
 
   @Test func signsOutWhenTheServiceEndedTheSignInAndSaysWhy() async throws {
     let setup = AccountSetup()
     let account = await setup.signedIn(now: { .distantFuture })
     // Signed out from the account page.
-    setup.service.state.withLock { $0.revoked[1] = "signed_out_from_account_page" }
+    setup.service.state.withLockUnchecked { $0.revoked[1] = "signed_out_from_account_page" }
     #expect(await account.accessToken() == nil)
     #expect(await account.status == .signedOut(reason: .accountPage, failure: nil))
     #expect(try setup.secrets.read(account: "kettu-account") == nil)
@@ -350,7 +350,7 @@ private struct AccountSetup {
   @Test func readsTheAccountAgainAndKeepsWhatChanged() async throws {
     let setup = AccountSetup()
     let account = await setup.signedIn()
-    setup.service.state.withLock { $0.name = nil }
+    setup.service.state.withLockUnchecked { $0.name = nil }
     let status = await account.check()
     #expect(status.account?.profile.name == nil)
     #expect(status.account?.profile.displayName == "ada@example.com")
@@ -365,8 +365,8 @@ private struct AccountSetup {
     ).refreshToken
     await account.signOut()
     #expect(await account.status == .signedOut)
-    #expect(setup.service.state.withLock { $0.revokes } == [token])
-    #expect(setup.service.state.withLock { $0.lastForm["token_type_hint"] } == "refresh_token")
+    #expect(setup.service.state.withLockUnchecked { $0.revokes } == [token])
+    #expect(setup.service.state.withLockUnchecked { $0.lastForm["token_type_hint"] } == "refresh_token")
     #expect(try setup.secrets.read(account: "kettu-account") == nil)
     #expect(await account.accessToken() == nil)
   }
@@ -374,7 +374,7 @@ private struct AccountSetup {
   @Test func listsTheAccountsClientsAndSignsOneOut() async throws {
     let setup = AccountSetup()
     let account = await setup.signedIn()
-    setup.service.state.withLock {
+    setup.service.state.withLockUnchecked {
       $0.others = [("mac", "desktop", "MacBook Pro"), ("box", "daemon", "dev-box"), ("tab", "web", "Chrome")]
     }
     let clients = try await account.clients()
@@ -393,9 +393,9 @@ private struct AccountSetup {
     let setup = AccountSetup()
     let account = await setup.signedIn()
     // The service forgot the access token, as after its own restart.
-    setup.service.state.withLock { $0.accessTokens = [:] }
+    setup.service.state.withLockUnchecked { $0.accessTokens = [:] }
     #expect(try await account.clients().count == 1)
-    #expect(setup.service.state.withLock { $0.refreshes } == 1)
+    #expect(setup.service.state.withLockUnchecked { $0.refreshes } == 1)
   }
 
   @Test func listsNoClientsWhileSignedOut() async throws {
@@ -404,7 +404,7 @@ private struct AccountSetup {
 
     // The service ended the sign-in: the request fails and the app is signed out with the reason.
     let account = await setup.signedIn(now: { .distantFuture })
-    setup.service.state.withLock { $0.revoked[1] = "signed_out_from_account_page" }
+    setup.service.state.withLockUnchecked { $0.revoked[1] = "signed_out_from_account_page" }
     await #expect(throws: (any Error).self) { try await account.clients() }
     #expect(await account.status == .signedOut(reason: .accountPage, failure: nil))
   }
@@ -417,7 +417,7 @@ private struct AccountSetup {
       bundle: bundle, description: "Kettu quit while I opened a session.\nAgain today.", version: "0.0.9 (131)",
       platform: "ios")
     #expect(id == "KR-7ZQ4MX")
-    let sent = try #require(setup.service.state.withLock { $0.reports.first })
+    let sent = try #require(setup.service.state.withLockUnchecked { $0.reports.first })
     #expect(sent["bundle"] == bundle)
     #expect(
       sent["description"].map { String(decoding: $0, as: UTF8.self) }
@@ -445,12 +445,12 @@ private struct AccountSetup {
     let account = KettuAccount(
       service: setup.service.service, store: AccountStore(store: setup.secrets), client: info, language: { "en" })
 
-    let opened = Mutex<URL?>(nil)
+    let opened = OSAllocatedUnfairLock<URL?>(uncheckedState: nil)
     _ = await account.signIn { url in
-      opened.withLock { $0 = url }
+      opened.withLockUnchecked { $0 = url }
       return setup.service.approve(url)
     }
-    let url = try #require(opened.withLock { $0 })
+    let url = try #require(opened.withLockUnchecked { $0 })
     let query = FakeAccountService.query(url.query ?? "")
     let parsedInfo = try JSONDecoder().decode([String: String].self, from: Data((query["client_info"] ?? "").utf8))
     #expect(parsedInfo["device_id"] == deviceId)
@@ -464,7 +464,7 @@ private struct AccountSetup {
     // check() syncs current client metadata once and deduplicates repeated checks in the same generation.
     _ = await account.check()
     _ = await account.check()
-    let patches = setup.service.state.withLock { $0.patches }
+    let patches = setup.service.state.withLockUnchecked { $0.patches }
     #expect(patches.count == 1)
     #expect(patches.first?["name"]?.stringValue == "iPhone")
     #expect(patches.first?["version"]?.stringValue == "0.0.11")
@@ -475,7 +475,7 @@ private struct AccountSetup {
 
   @Test func degradesQuietlyWhenMetadataPatchIsUnsupported() async throws {
     let setup = AccountSetup()
-    setup.service.state.withLock { $0.patchStatus = 404 }
+    setup.service.state.withLockUnchecked { $0.patchStatus = 404 }
     let account = await setup.signedIn()
     let status = await account.check()
     #expect(status.account != nil)

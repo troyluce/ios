@@ -1,5 +1,5 @@
 import Foundation
-import Synchronization
+import os
 
 /// Lightweight, non-sensitive diagnostic ring buffer persisted in the App Group container so
 /// widget and notification extensions can report push-opening failure reasons (without logging any
@@ -24,8 +24,8 @@ public struct PushDiagnostics: Codable, Hashable, Sendable {
   /// Coalesce identical consecutive codes per process within this window to avoid disk churn.
   public static let dedupInterval: TimeInterval = 5
 
-  private static let lastRecorded = Mutex<[String: Date]>([:])
-  private static let ioLock = Mutex<Void>(())
+  private static let lastRecorded = OSAllocatedUnfairLock<[String: Date]>(uncheckedState: [:])
+  private static let ioLock = OSAllocatedUnfairLock<Void>(uncheckedState: ())
 
   public var entries: [Entry]
 
@@ -69,7 +69,7 @@ public struct PushDiagnostics: Codable, Hashable, Sendable {
     guard let folder, !code.isEmpty else { return }
     let key = "\(source)|\(code)"
     if deduplicate {
-      let shouldSkip = lastRecorded.withLock { seen -> Bool in
+      let shouldSkip = lastRecorded.withLockUnchecked { seen -> Bool in
         if let prev = seen[key], now.timeIntervalSince(prev) < dedupInterval {
           return true
         }
@@ -78,7 +78,7 @@ public struct PushDiagnostics: Codable, Hashable, Sendable {
       }
       if shouldSkip { return }
     }
-    ioLock.withLock { _ in
+    ioLock.withLockUnchecked { _ in
       let file = AppGroupFile.pushDiagnostics(in: folder)
       var log = file.read() ?? PushDiagnostics()
       log.append(Entry(at: now, source: source, code: code))

@@ -10,7 +10,7 @@ struct UsageView: View {
   @Environment(\.splitSidebarDocked) private var splitSidebarDocked
   @State private var model = UsagePageModel()
   @State private var scrolled = false
-  @State private var position = ScrollPosition(edge: .top)
+  @State private var position = KettuScrollPosition(edge: .top)
   @State private var spending: ResetRequest?
   /// What the last spent reset did, shown a few seconds over the tab bar.
   @State private var notice: String?
@@ -56,8 +56,8 @@ struct UsageView: View {
       .frame(maxWidth: .infinity)
       .padding(.bottom, 24)
     }
-    .scrollPosition($position)
-    .onScrollGeometryChange(for: Bool.self) {
+    .kettuScrollPosition($position)
+    .kettuOnScrollGeometryChange(for: Bool.self) {
       $0.contentOffset.y + $0.contentInsets.top > 4
     } action: { _, now in
       scrolled = now
@@ -245,7 +245,7 @@ private struct UsageBars: ViewModifier {
       content
         .kettuNavigationTitle(Text("Usage"), subtitle: host?.displayName)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarVisibility(.hidden, for: .tabBar)
+        .kettuToolbarVisibility(.hidden, for: .tabBar)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { barButton } }
     } else if inSplitLayout {
       content

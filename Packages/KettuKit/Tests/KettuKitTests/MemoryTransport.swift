@@ -1,5 +1,5 @@
 import Foundation
-import Synchronization
+import os
 
 @testable import KettuKit
 
@@ -11,15 +11,15 @@ final class MemoryTransport: Transport {
     var closed = false
   }
 
-  private let state = Mutex(State())
-  private let peer = Mutex<MemoryTransport?>(nil)
+  private let state = OSAllocatedUnfairLock(uncheckedState: State())
+  private let peer = OSAllocatedUnfairLock<MemoryTransport?>(uncheckedState: nil)
   /// While paused, a stream waiting for the transport to drain waits until `resume()`.
-  private let draining = Mutex<(paused: Bool, waiting: [CheckedContinuation<Void, Never>])>((false, []))
+  private let draining = OSAllocatedUnfairLock<(paused: Bool, waiting: [CheckedContinuation<Void, Never>])>(uncheckedState: (false, []))
 
-  func pause() { draining.withLock { $0.paused = true } }
+  func pause() { draining.withLockUnchecked { $0.paused = true } }
 
   func resume() {
-    let waiting = draining.withLock { state in
+    let waiting = draining.withLockUnchecked { state in
       state.paused = false
       defer { state.waiting = [] }
       return state.waiting
@@ -29,7 +29,7 @@ final class MemoryTransport: Transport {
 
   func drained(below limit: Int) async {
     await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-      let waits = draining.withLock { state in
+      let waits = draining.withLockUnchecked { state in
         guard state.paused else { return false }
         state.waiting.append(continuation)
         return true
@@ -40,22 +40,22 @@ final class MemoryTransport: Transport {
 
   static func pair() -> (MemoryTransport, MemoryTransport) {
     let (a, b) = (MemoryTransport(), MemoryTransport())
-    a.peer.withLock { $0 = b }
-    b.peer.withLock { $0 = a }
+    a.peer.withLockUnchecked { $0 = b }
+    b.peer.withLockUnchecked { $0 = a }
     return (a, b)
   }
 
-  var isClosed: Bool { state.withLock { $0.closed } }
+  var isClosed: Bool { state.withLockUnchecked { $0.closed } }
 
   func send(_ message: Data) throws {
     guard !isClosed else { throw TransportError.closed }
-    peer.withLock { $0 }?.deliver(message)
+    peer.withLockUnchecked { $0 }?.deliver(message)
   }
 
   func receive() async throws -> Data {
     try await withTaskCancellationHandler {
       try await withCheckedThrowingContinuation { continuation in
-        let ready: Result<Data, any Error>? = state.withLock { state in
+        let ready: Result<Data, any Error>? = state.withLockUnchecked { state in
           if !state.messages.isEmpty { return .success(state.messages.removeFirst()) }
           if state.closed { return .failure(TransportError.closed) }
           state.waiting = continuation
@@ -70,12 +70,12 @@ final class MemoryTransport: Transport {
 
   func close() {
     end()
-    peer.withLock { $0 }?.end()
+    peer.withLockUnchecked { $0 }?.end()
     resume()
   }
 
   private func deliver(_ message: Data) {
-    let waiting = state.withLock { state -> CheckedContinuation<Data, any Error>? in
+    let waiting = state.withLockUnchecked { state -> CheckedContinuation<Data, any Error>? in
       guard !state.closed else { return nil }
       if let waiting = state.waiting {
         state.waiting = nil
@@ -89,7 +89,7 @@ final class MemoryTransport: Transport {
 
   /// What arrived before the end can still be read.
   private func end() {
-    let waiting = state.withLock { state -> CheckedContinuation<Data, any Error>? in
+    let waiting = state.withLockUnchecked { state -> CheckedContinuation<Data, any Error>? in
       state.closed = true
       defer { state.waiting = nil }
       return state.waiting

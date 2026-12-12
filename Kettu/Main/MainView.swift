@@ -298,7 +298,9 @@ private struct TabsMain: View {
 
   var body: some View {
     let inset = !RequestBarPlace.inTabBar
-    TabView(selection: $tab) {
+    Group {
+      if #available(iOS 18.0, *) {
+TabView(selection: $tab) {
       Tab(value: Choice.section(.sessions)) {
         SectionStack(section: .sessions) { HomeView().requestBarInset(inset) }
       } label: {
@@ -324,6 +326,20 @@ private struct TabsMain: View {
         Color.clear
       } label: {
         Self.icon(.newSession, "New session")
+      }
+    }
+      } else {
+TabView(selection: $tab) {
+      SectionStack(section: .sessions) { HomeView().requestBarInset(inset) }
+        .tabItem { Self.icon(.sessions, "Sessions") }.tag(Choice.section(.sessions))
+      SectionStack(section: .artifacts) { ArtifactsView().requestBarInset(inset) }
+        .tabItem { Self.icon(.artifacts, "Artifacts") }.tag(Choice.section(.artifacts))
+      SectionStack(section: .routines) { RoutinesView(root: true).requestBarInset(inset) }
+        .tabItem { Self.icon(.routines, "Routines") }.tag(Choice.section(.routines))
+      SectionStack(section: .usage) { UsageView().requestBarInset(inset) }
+        .tabItem { Self.icon(.usage, "Usage") }.tag(Choice.section(.usage))
+      Color.clear.tabItem { Self.icon(.newSession, "New session") }.tag(Choice.newSession)
+    }
       }
     }
     // The chosen tab is ink on the selected gray, as in the frames; the pages keep the blue tint.
@@ -380,6 +396,7 @@ private struct TabsMain: View {
 
   /// iOS 27+ 用 `.prominent`、iOS 26 用 `.search` 将新建会话拆成独立悬浮圆钮；
   /// iOS 18 底栏不支持分离角色，返回 `nil` 作为常规第 5 个标签触发新建会话。
+  @available(iOS 18.0, *)
   private static var separate: TabRole? {
     #if compiler(>=6.4)
       if #available(iOS 27.0, *) {
@@ -422,7 +439,7 @@ struct SectionStack<Root: View>: View {
   var body: some View {
     NavigationStack(path: Binding(get: { app.paths[section] ?? [] }, set: { app.paths[section] = $0 })) {
       root().navigationDestination(for: AppRoute.self) { route in
-        RouteView(route: route).toolbarVisibility(.hidden, for: .tabBar)
+        RouteView(route: route).kettuToolbarVisibility(.hidden, for: .tabBar)
       }
     }
     .tint(Palette.control)

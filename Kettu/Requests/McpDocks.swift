@@ -11,7 +11,7 @@ struct DockFacts<Content: View>: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      Group(subviews: content) { rows in
+      KettuSubviews(subviews: content) { rows in
         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
           row.overlay(alignment: .top) {
             if index > 0 { Rectangle().fill(Palette.line).frame(height: 0.5) }
