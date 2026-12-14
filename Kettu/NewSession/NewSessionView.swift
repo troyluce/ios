@@ -403,7 +403,7 @@ struct NewSessionView: View {
         .frame(maxWidth: .infinity)
       }
     }
-    .ignoresSafeArea(.keyboard, edges: .bottom)
+    .kettuKeyboardAvoidance()
     .onGeometryChange(for: CGFloat.self) {
       GeometrySafety.nonNegativeFinite($0.size.height)
     } action: { height in

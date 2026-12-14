@@ -791,7 +791,7 @@ struct BotChatView: View {
         }
       }
     }
-    .ignoresSafeArea(.keyboard, edges: .bottom)
+    .kettuKeyboardAvoidance()
     .background { KeyboardInsetAnchor(observer: firstKeyboard).ignoresSafeArea() }
   }
 

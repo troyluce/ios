@@ -3,11 +3,31 @@ import Observation
 import SwiftUI
 import UIKit
 
+/// iOS 17 uses UIKit/SwiftUI keyboard safe areas, including third-party IME panels.
+/// Later systems retain the explicit inset tracker used for interactive dismissal.
+private enum KeyboardAvoidance {
+  static var usesSystemSafeArea: Bool {
+    if #available(iOS 18.0, *) { return false }
+    return true
+  }
+}
+
+extension View {
+  @ViewBuilder
+  func kettuKeyboardAvoidance() -> some View {
+    if KeyboardAvoidance.usesSystemSafeArea {
+      self
+    } else {
+      ignoresSafeArea(.keyboard, edges: .bottom)
+    }
+  }
+}
+
 /// Tracks docked software/hardware keyboard overlap for a specific screen container and guarantees
 /// the bottom inset strictly resets to zero whenever the keyboard is dismissed, the app returns
 /// from background/lock, or the screen detaches/is covered by a modal.
 ///
-/// Pairing `.ignoresSafeArea(.keyboard, edges: .bottom)` with `KeyboardInsetAnchor` and
+/// On iOS 18 and later, pairing `.ignoresSafeArea(.keyboard, edges: .bottom)` with `KeyboardInsetAnchor` and
 /// `KeyboardInsetSpacer` replaces SwiftUI's implicit keyboard safe-area avoidance on screens with
 /// `List` + `.safeAreaInset(edge: .bottom)` + `PlainTextEditor`, avoiding stale keyboard gaps left
 /// behind after interactive scroll dismissal or rapid streaming relayouts.
@@ -884,7 +904,7 @@ struct KeyboardInsetSpacer: View {
   var fill: Color = Palette.app
 
   var body: some View {
-    let height = CGFloat(
+    let height: CGFloat = KeyboardAvoidance.usesSystemSafeArea ? 0 : CGFloat(
       KeyboardInsetState.effectiveSpacerHeight(
         keyboardInset: Double(observer.bottomInset),
         isKeyboardVisible: observer.isVisible,
@@ -934,7 +954,7 @@ struct KeyboardSafeBottomBar<Content: View>: View {
   }
 
   var body: some View {
-    let bottomSink = observer.bottomSafeAreaSink
+    let bottomSink: CGFloat = KeyboardAvoidance.usesSystemSafeArea ? 0 : observer.bottomSafeAreaSink
     VStack(spacing: 0) {
       content()
       KeyboardInsetSpacer(observer: observer, bottomSink: bottomSink, fill: .clear)
@@ -969,7 +989,16 @@ struct KeyboardBottomPadding: ViewModifier {
   let observer: KeyboardInsetObserver
   let base: CGFloat
 
+  @ViewBuilder
   func body(content: Content) -> some View {
+    if KeyboardAvoidance.usesSystemSafeArea {
+      content.padding(.bottom, max(8, base))
+    } else {
+      trackedPadding(content: content)
+    }
+  }
+
+  private func trackedPadding(content: Content) -> some View {
     let bottomSink = observer.bottomSafeAreaSink
     let spacerHeight = CGFloat(
       KeyboardInsetState.effectiveSpacerHeight(

@@ -2258,7 +2258,7 @@ private struct SessionFeedbackAndKeyboardModifier: ViewModifier {
         }
       }
       .animation(.easeOut(duration: 0.2), value: model.actionFailure)
-      .ignoresSafeArea(.keyboard, edges: .bottom)
+      .kettuKeyboardAvoidance()
       .background { KeyboardInsetAnchor(observer: keyboard).ignoresSafeArea() }
   }
 }

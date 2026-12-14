@@ -1,6 +1,7 @@
 # iOS 17 sideload build
 
-This branch backports Kettu 0.0.10 (40), tag `v0.0.10+40`, to iOS 17.
+This branch backports Kettu 0.0.10, tag `v0.0.10+40`, to iOS 17.
+The current sideload build number is 41.
 
 The `iOS 17 IPA` GitHub Actions workflow builds an unsigned arm64 device app,
 checks the minimum OS recorded in the app and all extension executables, and
@@ -32,6 +33,11 @@ remain in place.
 Remote push-to-start for Live Activities requires iOS 17.2; locally started
 activities remain available on iOS 17.0. Sign-in uses the earlier custom-scheme
 authentication method on iOS 17.0–17.3.
+
+On iOS 17, chat, new-session and task composers use system keyboard safe-area
+avoidance, including third-party keyboards such as WeChat Input. The manual
+keyboard spacer and overlay offsets are disabled on that system version so
+the input bar is not covered or lifted twice.
 
 Synchronization uses Apple's allocated unfair locks, available since iOS 16.
 The `iOS 17 core tests` workflow runs the package tests on macOS.

@@ -87,7 +87,7 @@ struct NewSubSessionPage: View {
         composer
       }
     }
-    .ignoresSafeArea(.keyboard, edges: .bottom)
+    .kettuKeyboardAvoidance()
     .background { KeyboardInsetAnchor(observer: keyboard).ignoresSafeArea() }
     .kettuNavigationTitle(Text("New sub-session"), subtitle: parent.map { Text("of \($0.shownTitle) (parent)") })
     .navigationBarTitleDisplayMode(.inline)

@@ -230,7 +230,7 @@ struct TaskScreen: View {
           }
       }
     }
-    .ignoresSafeArea(.keyboard, edges: .bottom)
+    .kettuKeyboardAvoidance()
     .background { KeyboardInsetAnchor(observer: keyboard).ignoresSafeArea() }
     .kettuSafeAreaBar(edge: .top) {
       TaskViewSwitch(chart: $chart)
