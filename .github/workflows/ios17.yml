@@ -7,7 +7,9 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-latest
+    permissions:
+      contents: write
+    runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
@@ -76,6 +78,23 @@ jobs:
           path: |
             build.log
             formatting.patch
+      - name: Publish installation packages to Releases
+        working-directory: output
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          shasum -a 256 *.ipa > SHA256SUMS.txt
+          tag="v0.0.10-ios17-build41-${GITHUB_SHA:0:7}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" *.ipa SHA256SUMS.txt --clobber
+          else
+            gh release create "$tag" *.ipa SHA256SUMS.txt \
+              --target "$GITHUB_SHA" --latest \
+              --title "Kettu 0.0.10 (41) - iOS 17 keyboard compatibility" \
+              --notes-file ../docs/ios17-build41-release.md
+          fi
       - uses: actions/cache/save@v4
         if: always() && steps.cache.outputs.cache-hit != 'true'
         with:

@@ -1,7 +1,9 @@
 # iOS 17 sideload build
 
 This branch backports Kettu 0.0.10, tag `v0.0.10+40`, to iOS 17.
-The current sideload build number is 41.
+The current sideload build number is 41. Successful IPA builds publish both
+installation packages and their SHA-256 checksums to this fork's Releases.
+The workflow uses the macOS 26 Intel runner to avoid the ARM64 capacity queue.
 
 The `iOS 17 IPA` GitHub Actions workflow builds an unsigned arm64 device app,
 checks the minimum OS recorded in the app and all extension executables, and
