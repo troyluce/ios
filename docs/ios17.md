@@ -7,6 +7,22 @@ checks the minimum OS recorded in the app and all extension executables, and
 uploads `Kettu-iOS17-unsigned`. Download the artifact ZIP and extract the IPA.
 Sign it with your own Apple account or signing certificate before installing.
 
+For TrollStore, download `Kettu-iOS17-TrollStore` instead. This artifact embeds
+production push, App Group and shared Keychain entitlements in the app and its
+extensions before TrollStore re-signs them. The workflow resolves the public
+application identifier prefix from Apple's cached association file for kettu.sh
+at build time and verifies the capabilities in each executable. It also retains
+access to the legacy TrollStore Keychain group so an existing pairing key
+remains readable after an overlay install. The unsigned artifact has no
+embedded capability entitlements and is intended for a signing
+tool that provisions them itself.
+
+The system notification permission switch only authorizes presentation; APNs
+registration and the notification/widget extensions also need their signed
+capabilities. Remote delivery still goes through Kettu's push service. After
+installing the TrollStore artifact, open the app, connect to the computer and
+allow notifications so its production token is registered with that computer.
+
 On iOS 17, the app uses the older five-item tab bar, grouped system forms,
 UIKit scroll observation, system switches, and plain inline mention/link text without the
 iOS 18 text renderer's chip backgrounds. Control Center controls remain
