@@ -36,10 +36,20 @@ Remote push-to-start for Live Activities requires iOS 17.2; locally started
 activities remain available on iOS 17.0. Sign-in uses the earlier custom-scheme
 authentication method on iOS 17.0–17.3.
 
-On iOS 17, chat, new-session and task composers use system keyboard safe-area
-avoidance, including third-party keyboards such as WeChat Input. The manual
-keyboard spacer and overlay offsets are disabled on that system version so
-the input bar is not covered or lifted twice.
+On iOS 17, session screens place the composer below the message list in a
+vertical stack. Keyboard frame notifications and the UIKit keyboard layout
+guide drive one spacer above the hardware safe area. While an editor has
+focus and the guide still overlaps the screen, a transient hide notification
+during an input method switch does not collapse the spacer. Guide frames
+deferred during a keyboard animation stay out of the deduplication cache.
+The session rereads the live guide after the completion notification or,
+if it never arrives, after the animation lock expires. New-session and task
+screens continue to use system keyboard avoidance.
+
+On a portrait iPhone, type with WeChat Input's nine-key layout, expand and
+collapse candidates, switch to the system keyboard and back, then dismiss
+by dragging the list. Check that the draft and caret stay visible, the last
+message clears the composer and no keyboard-sized gap remains after dismissal.
 
 Synchronization uses Apple's allocated unfair locks, available since iOS 16.
 The `iOS 17 core tests` workflow runs the package tests on macOS.

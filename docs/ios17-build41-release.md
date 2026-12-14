@@ -2,9 +2,9 @@ iOS 17 compatibility build 41, including the TrollStore notification capabilitie
 
 ## Keyboard compatibility
 
-- Restore system keyboard safe-area avoidance on iOS 17 for chat, new-session, bot and task input areas.
-- Disable manual keyboard spacers and overlay offsets on iOS 17 to prevent double insets.
-- Address the reported WeChat Input case where the keyboard covers the entire message composer.
+- On iOS 17, session chats place the composer below the message list and use a single manual spacer instead of system keyboard avoidance.
+- The spacer follows keyboard height changes and rechecks the final position when WeChat Input's candidate bar changes or you switch keyboards.
+- New-session, bot and task input areas continue to use system keyboard avoidance.
 
 ## Installation
 

@@ -3,8 +3,7 @@ import Observation
 import SwiftUI
 import UIKit
 
-/// iOS 17 uses UIKit/SwiftUI keyboard safe areas, including third-party IME panels.
-/// Later systems retain the explicit inset tracker used for interactive dismissal.
+/// iOS 17 uses system keyboard safe areas outside session screens.
 private enum KeyboardAvoidance {
   static var usesSystemSafeArea: Bool {
     if #available(iOS 18.0, *) { return false }
@@ -27,7 +26,7 @@ extension View {
 /// the bottom inset strictly resets to zero whenever the keyboard is dismissed, the app returns
 /// from background/lock, or the screen detaches/is covered by a modal.
 ///
-/// On iOS 18 and later, pairing `.ignoresSafeArea(.keyboard, edges: .bottom)` with `KeyboardInsetAnchor` and
+/// Pairing `.ignoresSafeArea(.keyboard, edges: .bottom)` with `KeyboardInsetAnchor` and
 /// `KeyboardInsetSpacer` replaces SwiftUI's implicit keyboard safe-area avoidance on screens with
 /// `List` + `.safeAreaInset(edge: .bottom)` + `PlainTextEditor`, avoiding stale keyboard gaps left
 /// behind after interactive scroll dismissal or rapid streaming relayouts.
@@ -51,11 +50,15 @@ final class KeyboardInsetObserver {
   @ObservationIgnored private var hasPendingPublish = false
   @ObservationIgnored private var pendingPublishAnimation: KeyboardInsetAnimation = .immediate
   @ObservationIgnored private var deferredReconcileTask: Task<Void, Never>?
+  @ObservationIgnored private var guideSettlementTask: Task<Void, Never>?
   @ObservationIgnored private var scrollRevealTask: Task<Void, Never>?
   /// 已挂接完成回调的模态转场协调器标识，避免重复注册同一个关闭动画回调。
   @ObservationIgnored private var observedDismissCoordinatorID: ObjectIdentifier?
 
-  init() {
+  fileprivate let tracksLegacyChat: Bool
+
+  init(tracksChatLayout: Bool = false) {
+    tracksLegacyChat = tracksChatLayout && KeyboardAvoidance.usesSystemSafeArea
     bridge.owner = self
     let center = NotificationCenter.default
     center.addObserver(
@@ -139,6 +142,7 @@ final class KeyboardInsetObserver {
   }
 
   isolated deinit {
+    guideSettlementTask?.cancel()
     deferredReconcileTask?.cancel()
     deferredReconcileTask = nil
     scrollRevealTask?.cancel()
@@ -148,6 +152,7 @@ final class KeyboardInsetObserver {
 
   func attach(to view: KeyboardInsetAnchorView) {
     guard anchorView !== view else { return }
+    cancelGuideSettlement()
     // 先解绑旧锚点，防止旧视图退场时的 willMove(toWindow: nil) 误把当前状态置为未挂载。
     anchorView?.observer = nil
     anchorView = view
@@ -226,10 +231,36 @@ final class KeyboardInsetObserver {
     scheduleReconcile(delayMilliseconds: 150, retryIfStillHidden: true)
   }
 
+  private func cancelGuideSettlement() {
+    guideSettlementTask?.cancel()
+    guideSettlementTask = nil
+  }
+
+  private func scheduleGuideSettlement(forDeferredFrame: Bool = false) {
+    if forDeferredFrame {
+      guard guideSettlementTask == nil else { return }
+    } else if !tracksLegacyChat && guideSettlementTask == nil {
+      return
+    }
+    cancelGuideSettlement()
+    guard let view = anchorView, view.window != nil, state.isSceneInForeground else { return }
+    view.invalidateReportedGuideFrame()
+    let remaining = (state.notificationLockUntil ?? 0) - ProcessInfo.processInfo.systemUptime
+    let delay = max(0, remaining) + KeyboardInsetState.transitionLockPadding
+    guideSettlementTask = Task { @MainActor [weak self, weak view] in
+      try? await Task.sleep(for: .seconds(delay))
+      guard !Task.isCancelled, let self, let view, self.anchorView === view else { return }
+      self.guideSettlementTask = nil
+      view.invalidateReportedGuideFrame()
+      self.reconcileNow()
+    }
+  }
+
   // MARK: Anchor Callbacks
 
   fileprivate func handleWindowAttachmentChanged(attached: Bool, from view: KeyboardInsetAnchorView) {
     guard anchorView === view else { return }
+    if !attached { cancelGuideSettlement() }
     if let window = view.window, attached {
       syncSceneFlags(from: window)
       refreshBottomSafeAreaSink(from: view, window: window)
@@ -263,16 +294,14 @@ final class KeyboardInsetObserver {
     let now = ProcessInfo.processInfo.systemUptime
     let inset = additionalInset(fromGuideFrame: guideFrame, view: view, window: window)
     let hasResponder = UIResponder.hasActiveTextInputFirstResponder(in: window)
-    let lockedBefore = state.isNotificationLocked(at: now)
     let update = state.guideDidUpdate(
       inset: inset,
       hasTextInputFirstResponder: hasResponder,
       now: now
     )
     apply(update)
-    if lockedBefore && inset > 0 && !state.isKeyboardVisible {
-      // 若非零 guide 在锁定期被暂缓且仍未抬起，不写入去重缓存，锁期结束后自动复核。
-      scheduleReconcile(delayMilliseconds: 150, retryIfStillHidden: true)
+    if state.isNotificationLocked(at: now), abs(inset - state.bottomInset) >= KeyboardInsetState.epsilon {
+      scheduleGuideSettlement(forDeferredFrame: true)
       return false
     }
     return true
@@ -288,6 +317,7 @@ final class KeyboardInsetObserver {
   // MARK: Notification Handlers
 
   fileprivate func handleKeyboardWillChange(_ notification: Notification) {
+    defer { scheduleGuideSettlement() }
     guard let view = anchorView, let window = view.window else {
       apply(state.windowAttachmentChanged(attached: false), immediatePublish: true)
       return
@@ -304,6 +334,7 @@ final class KeyboardInsetObserver {
     let isLocal = (notification.userInfo?[UIResponder.keyboardIsLocalUserInfoKey] as? NSNumber)?.boolValue
     let hasResponder = UIResponder.hasActiveTextInputFirstResponder(in: window)
     let inset = additionalInset(from: notification, view: view, window: window)
+    if inset == 0 && preserveChatGuideDuringSwitch() { return }
     let update = state.keyboardWillChange(
       inset: inset,
       animation: animation,
@@ -322,6 +353,7 @@ final class KeyboardInsetObserver {
   }
 
   fileprivate func handleKeyboardDidChange(_ notification: Notification) {
+    defer { scheduleGuideSettlement() }
     guard let view = anchorView, let window = view.window else {
       apply(state.windowAttachmentChanged(attached: false), immediatePublish: true)
       return
@@ -337,6 +369,7 @@ final class KeyboardInsetObserver {
     let isLocal = (notification.userInfo?[UIResponder.keyboardIsLocalUserInfoKey] as? NSNumber)?.boolValue
     let hasResponder = UIResponder.hasActiveTextInputFirstResponder(in: window)
     let inset = additionalInset(from: notification, view: view, window: window)
+    if inset == 0 && preserveChatGuideDuringSwitch() { return }
     let update = state.keyboardDidChange(
       inset: inset,
       isLocal: isLocal,
@@ -350,13 +383,26 @@ final class KeyboardInsetObserver {
     }
   }
 
+  private func preserveChatGuideDuringSwitch() -> Bool {
+    guard tracksLegacyChat, let view = anchorView, let window = view.window,
+      UIResponder.hasActiveTextInputFirstResponder(in: window),
+      additionalInset(fromGuideFrame: view.currentGuideFrame, view: view, window: window) > 0
+    else { return false }
+    reconcileNow()
+    return true
+  }
+
   fileprivate func handleKeyboardWillHide(_ notification: Notification) {
+    defer { scheduleGuideSettlement() }
+    if preserveChatGuideDuringSwitch() { return }
     let animation = Self.animation(from: notification)
     let update = state.keyboardWillHide(animation: animation, now: ProcessInfo.processInfo.systemUptime)
     apply(update, immediatePublish: true)
   }
 
   fileprivate func handleKeyboardDidHide() {
+    defer { scheduleGuideSettlement() }
+    if preserveChatGuideDuringSwitch() { return }
     let update = state.keyboardDidHide()
     apply(update, immediatePublish: true)
     // 第三方输入法切换内部面板时偶发瞬态 hide 通知而键盘并未真正收起；若仍有活跃输入焦点，稍后按真实 guide 复核。
@@ -377,6 +423,7 @@ final class KeyboardInsetObserver {
   }
 
   fileprivate func handleSceneBackground() {
+    cancelGuideSettlement()
     let hasResponder = anchorView?.window.map(UIResponder.hasActiveTextInputFirstResponder(in:)) ?? false
     let update = state.sceneStateChanged(
       inForeground: false,
@@ -904,7 +951,7 @@ struct KeyboardInsetSpacer: View {
   var fill: Color = Palette.app
 
   var body: some View {
-    let height: CGFloat = KeyboardAvoidance.usesSystemSafeArea ? 0 : CGFloat(
+    let height: CGFloat = KeyboardAvoidance.usesSystemSafeArea && !observer.tracksLegacyChat ? 0 : CGFloat(
       KeyboardInsetState.effectiveSpacerHeight(
         keyboardInset: Double(observer.bottomInset),
         isKeyboardVisible: observer.isVisible,
@@ -991,7 +1038,9 @@ struct KeyboardBottomPadding: ViewModifier {
 
   @ViewBuilder
   func body(content: Content) -> some View {
-    if KeyboardAvoidance.usesSystemSafeArea {
+    if observer.tracksLegacyChat {
+      content.padding(.bottom, max(8, base + observer.bottomInset))
+    } else if KeyboardAvoidance.usesSystemSafeArea {
       content.padding(.bottom, max(8, base))
     } else {
       trackedPadding(content: content)
@@ -1007,7 +1056,7 @@ struct KeyboardBottomPadding: ViewModifier {
         bottomSink: Double(bottomSink)
       )
     )
-    content.padding(.bottom, max(8, base + spacerHeight - bottomSink))
+    return content.padding(.bottom, max(8, base + spacerHeight - bottomSink))
   }
 }
 

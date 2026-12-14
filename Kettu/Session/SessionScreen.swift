@@ -102,7 +102,7 @@ struct SessionScreen: View {
   /// The bottom area's height: the composer, the dock, the reply box or the queue.
   @State private var bottomHeight: CGFloat = 0
   /// Tracks docked keyboard overlap explicitly so dismissed keyboards never leave a stale bottom gap.
-  @State private var keyboard = KeyboardInsetObserver()
+  @State private var keyboard = KeyboardInsetObserver(tracksChatLayout: true)
   /// The latest entry is more than 120 pt below the screen, where the jump button shows. Kept as a
   /// flag so scrolling redraws the screen only when it flips.
   @State private var farFromEnd = false
@@ -568,7 +568,22 @@ struct SessionScreen: View {
     )
   }
 
+  @ViewBuilder
   private func conversation(_ thread: ThreadState) -> some View {
+    if #available(iOS 18.0, *) {
+      conversationContent(thread)
+        .safeAreaInset(edge: .bottom, spacing: 0) { threadBottomInset(thread) }
+    } else {
+      VStack(spacing: 0) {
+        conversationContent(thread)
+          .frame(maxHeight: .infinity)
+        threadBottomInset(thread)
+          .layoutPriority(1)
+      }
+    }
+  }
+
+  private func conversationContent(_ thread: ThreadState) -> some View {
     let offline = !model.host.state.isConnected && model.cachedAt != nil && !reconnecting
     return conversationList(thread)
       .modifier(
@@ -615,7 +630,6 @@ struct SessionScreen: View {
         guard model.finding else { return }
         await finder.search(model)
       }
-      .safeAreaInset(edge: .bottom, spacing: 0) { threadBottomInset(thread) }
   }
 
   private func conversationList(_ thread: ThreadState) -> some View {
@@ -2258,7 +2272,7 @@ private struct SessionFeedbackAndKeyboardModifier: ViewModifier {
         }
       }
       .animation(.easeOut(duration: 0.2), value: model.actionFailure)
-      .kettuKeyboardAvoidance()
+      .ignoresSafeArea(.keyboard, edges: .bottom)
       .background { KeyboardInsetAnchor(observer: keyboard).ignoresSafeArea() }
   }
 }
