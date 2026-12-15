@@ -31,7 +31,7 @@ jobs:
           xcodebuild -showComponent MetalToolchain | grep -q 'Status: installed' || xcodebuild -downloadComponent MetalToolchain
           xcodebuild -project Kettu.xcodeproj -scheme Kettu -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath build \
-            MARKETING_VERSION=0.0.10 CURRENT_PROJECT_VERSION=41 \
+            MARKETING_VERSION=0.0.10 CURRENT_PROJECT_VERSION=42 \
             IPHONEOS_DEPLOYMENT_TARGET=17.0 CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' \
             SWIFT_COMPILATION_MODE=singlefile \
@@ -55,12 +55,12 @@ jobs:
               assert 'minos 17.0' in result, (binary, result)
           PY
           cd output
-          ditto -c -k --keepParent Payload Kettu-0.0.10-41-iOS17-unsigned.ipa
+          ditto -c -k --keepParent Payload Kettu-0.0.10-42-iOS17-unsigned.ipa
       - name: Embed and verify TrollStore capabilities
         run: |
           python3 scripts/prepare-trollstore.py output/Payload/Kettu.app
           cd output
-          ditto -c -k --keepParent Payload Kettu-0.0.10-41-iOS17-TrollStore.ipa
+          ditto -c -k --keepParent Payload Kettu-0.0.10-42-iOS17-TrollStore.ipa
       - uses: actions/upload-artifact@v4
         with:
           name: Kettu-iOS17-unsigned
@@ -86,14 +86,14 @@ jobs:
         run: |
           set -euo pipefail
           shasum -a 256 *.ipa > SHA256SUMS.txt
-          tag="v0.0.10-ios17-build41-${GITHUB_SHA:0:7}"
+          tag="v0.0.10-ios17-build42-${GITHUB_SHA:0:7}"
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" *.ipa SHA256SUMS.txt --clobber
           else
             gh release create "$tag" *.ipa SHA256SUMS.txt \
               --target "$GITHUB_SHA" --latest \
-              --title "Kettu 0.0.10 (41) - iOS 17 keyboard compatibility" \
-              --notes-file ../docs/ios17-build41-release.md
+              --title "Kettu 0.0.10 (42) - Media preview controls" \
+              --notes-file ../docs/ios17-build42-release.md
           fi
       - uses: actions/cache/save@v4
         if: always() && steps.cache.outputs.cache-hit != 'true'

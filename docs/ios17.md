@@ -1,7 +1,7 @@
 # iOS 17 sideload build
 
 This branch backports Kettu 0.0.10, tag `v0.0.10+40`, to iOS 17.
-The current sideload build number is 41. Successful IPA builds publish both
+The current sideload build number is 42. Successful IPA builds publish both
 installation packages and their SHA-256 checksums to this fork's Releases.
 The workflow uses the macOS 26 Intel runner to avoid the ARM64 capacity queue.
 
@@ -50,6 +50,12 @@ On a portrait iPhone, type with WeChat Input's nine-key layout, expand and
 collapse candidates, switch to the system keyboard and back, then dismiss
 by dragging the list. Check that the draft and caret stay visible, the last
 message clears the composer and no keyboard-sized gap remains after dismissal.
+
+Open a picture from a conversation and from Files. Tap the center and edge
+of each top control: Close should dismiss the viewer, Share should present
+the system share sheet, and Save to Photos should request access when needed
+and save the picture. Repeat after paging and zooming. For videos, check the
+top rotation, export and close controls in portrait and landscape.
 
 Synchronization uses Apple's allocated unfair locks, available since iOS 16.
 The `iOS 17 core tests` workflow runs the package tests on macOS.

@@ -232,9 +232,8 @@ struct MediaViewer: View {
           Button {
             OrientationLock.toggleOrientation()
           } label: {
-            Image(icon: .screenRotate).font(Typography.icon(20)).frame(width: 40, height: 40)
+            Image(icon: .screenRotate).font(Typography.icon(20))
           }
-          .kettuGlass(in: Circle(), interactive: true, fallback: .darkOverlay)
           .accessibilityLabel("Rotate screen")
         }
         Button {
@@ -252,10 +251,8 @@ struct MediaViewer: View {
               Image(icon: .download).font(Typography.icon(20))
             }
           }
-          .frame(width: 40, height: 40)
         }
         .disabled(downloadingVideo)
-        .kettuGlass(in: Circle(), interactive: true, fallback: .darkOverlay)
         .accessibilityLabel("Save or share video")
       } else if let item, case .ready(let picture, let file) = pictures[item.source] {
         let isSaving = savingPicture == item.source
@@ -274,25 +271,22 @@ struct MediaViewer: View {
               Image(icon: .download).font(Typography.icon(20))
             }
           }
-          .frame(width: 40, height: 40)
         }
         .disabled(savingPicture != nil)
-        .kettuGlass(in: Circle(), interactive: true, fallback: .darkOverlay)
         .accessibilityLabel(isSaved ? Text("Saved to Photos") : Text("Save to Photos"))
         ShareLink(item: file) {
-          Image(icon: .share).font(Typography.icon(20)).frame(width: 40, height: 40)
+          Image(icon: .share).font(Typography.icon(20))
         }
-        .kettuGlass(in: Circle(), interactive: true, fallback: .darkOverlay)
         .accessibilityLabel("Share")
       }
       Button {
         dismiss()
       } label: {
-        Image(icon: .close).font(Typography.icon(20)).frame(width: 40, height: 40)
+        Image(icon: .close).font(Typography.icon(20))
       }
-      .kettuGlass(in: Circle(), interactive: true, fallback: .darkOverlay)
       .accessibilityLabel("Close")
     }
+    .buttonStyle(MediaViewerActionStyle())
     .foregroundStyle(ViewerPalette.text)
     .padding(.leading, 20)
     .padding(.trailing, 12)
@@ -684,6 +678,17 @@ struct MediaViewer: View {
     } catch {
       pictures[item.source] = .failed(error as? MediaFailure, error.localizedDescription)
     }
+  }
+}
+
+/// Keeps the glass and the entire circular hit region inside each button's label on iOS 17.
+private struct MediaViewerActionStyle: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .frame(width: 44, height: 44)
+      .kettuGlass(in: Circle(), interactive: true, fallback: .darkOverlay)
+      .contentShape(Circle())
+      .opacity(configuration.isPressed ? 0.7 : 1)
   }
 }
 
